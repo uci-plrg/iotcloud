@@ -76,7 +76,8 @@ entries or all newer data entries.
 \paragraph{Writes:}
 Client sends slot, server verifies that sequence number is valid,
 checks entry hash, and replies with an accept message if all checks
-pass.  On success, client updates its sequence number.
+pass.  On success, client updates its sequence number.  On failure,
+server sends updates slots to client and client validates those slots.
 
 \paragraph{Local state on each client:}
 A list of machines and the corresponding latest sequence numbers
