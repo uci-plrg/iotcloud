@@ -135,37 +135,31 @@ $slot_s = \tuple{s, sv} \in Q \subseteq SN \times SV$ \\
 \textit{n = number of slots} \\
 
 \begin{algorithmic}[1]
-\Function{Get}{$s'$}
+\Function{GetSlot}{$s'$}
 \State \Return{$\{\tuple{s, sv} \in Q \mid s \geq s'\}$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{Put}{$s,newMax,newSlot$}
-\If{$(newMax \neq \emptyset) \land (newMax > max)$}\Comment{Resize}
-	\State $Q' \gets \{slot_1, slot_2, \dots, slot_{newMax}\} \forall slot_i = 0 
-    	\Leftrightarrow Q' = \emptyset$
+\Function{PutSlot}{$s',sv',max'$}
+\If{$(max' \neq \emptyset) \land (max' > max)$}\Comment{Resize}
+	\State $Q' \gets new\:queue\:of\:\langle s,sv \rangle\:with
+    \:size\:max'$
 	\State $Q \gets Q' \cup Q$
-    \State $max \gets newMax$
+    \State $max \gets max'$
 \EndIf
-\If{$(s = sn_n + d)$}
+\If{$(s' = s_n + d)$}
 	\If{$n = max$}
-		\State $Q \gets Q - \{slot_{sn_1}\}$
-  		\State $SN \gets SN - \{sn_1\}$
-		\State $Q \gets Q \cup newSlot$
+		\State $Q \gets Q - \{\langle s_n,sv_n \rangle\}$
 	\Else \Comment{$n < max$}
-		\State $Q \gets Q \cup newSlot$
 		\State $n \gets n + 1$
 	\EndIf
-    \State $SN \gets SN \cup \{s\: |\: s = new\: sn_n\}$
-	\State $status \gets true$
-    \State $MSlot \gets \emptyset$
+    \State $Q \gets Q \cup \{\langle s',sv' \rangle\}$
+	\State \Return{$true$}
 \Else
-	\State $status \gets false$
-    \State $MSlot \gets \{slot_{s}, \dots, slot_{sn_n}\} \forall $
-    $slot_i = \langle i,E( \langle k,v \rangle ) \rangle \in Q$
+	\State \Return{$(false,\{\langle i,sv_i \rangle \in Q \mid 
+    s' \leq i \leq s_n\})$}
 \EndIf
-\State \Return{$\langle status,MSlot \rangle$}\Comment{Return missed updates and status}
 \EndFunction
 \end{algorithmic}
 
