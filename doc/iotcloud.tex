@@ -162,7 +162,7 @@ $SlotVal(\tuple{s, sv})=sv$ \\
 		\State $n \gets n + 1$
 	\EndIf
     \State $SL \gets SL \cup \{\tuple{s_p,sv_p}\}$
-	\State \Return{$true$}
+	\State \Return{$(true,\emptyset)$}
 \Else
 	\State \Return{$(false,\{\tuple{s,sv}\in SL \mid 
     s \geq s_p\})$}
