@@ -364,7 +364,7 @@ $GetKeyVal(DT_s,k_s)= \tuple{k, v}$ \textit{such that} $\tuple{k, v}
 \State $\tuple{s_{c_{max}},sv_{c_{max}}} \gets MaxSlot(SL_c)$
 \State $s_{c_{max}} \gets SeqN(\tuple{s_{c_{max}},sv_{c_{max}}})$
 \State $\tuple{s_{c_{min}},sv_{c_{min}}} \gets MinSlot(SL_c)$
-\State $s_{c_{min}} \gets SeqN(\tuple{s_{c_{max}},sv_{c_{max}}})$
+\State $s_{c_{min}} \gets SeqN(\tuple{s_{c_{min}},sv_{c_{min}}})$
 %\For{$\{\tuple{s_c,sv_c} \mid \tuple{s_c,sv_c} \in SL_c\}$}
 \For{$s_c \gets s_{c_{min}}$ \textbf{to} $s_{c_{max}}$}
 	\State $\tuple{s_c,sv_c} \gets Slot(SL_c,s_c)$
