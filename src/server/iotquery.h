@@ -12,36 +12,36 @@
 
 class IoTQuery {
  public:
-  IoTQuery(FCGX_Request * request);
-  ~IoTQuery();
-  void processQuery();
-  
+	IoTQuery(FCGX_Request * request);
+	~IoTQuery();
+	void processQuery();
+	
  private:
-  void getQuery();
-  void getDirectory();
-  void readData();
-  bool checkDirectory();
-  bool openStatusFile();
-  void updateStatusFile();
-  void decodeQuery();
-  void getSlot();
-  void putSlot();
-  
-  FCGX_Request * request;
-  char *data;
-  char *directory;
-  const char * uri;
-  const char * query;
-  const char * method;
-  const char * iotcloudroot;
-  DIR *dir;
-  long length;
-  long firstentry;
-  long lastentry;
-  long requestsequencenumber;
-  int numqueueentries;
-  int fd;
-  bool reqGetSlot;
-  bool reqPutSlot;
+	void getQuery();
+	void getDirectory();
+	void readData();
+	bool checkDirectory();
+	bool openStatusFile();
+	void updateStatusFile();
+	void decodeQuery();
+	void getSlot();
+	void putSlot();
+	
+	FCGX_Request * request;
+	char *data;
+	char *directory;
+	const char * uri;
+	const char * query;
+	const char * method;
+	const char * iotcloudroot;
+	DIR *dir;
+	long length;
+	long firstentry;
+	long lastentry;
+	long requestsequencenumber;
+	int numqueueentries;
+	int fd;
+	bool reqGetSlot;
+	bool reqPutSlot;
 };
 #endif
