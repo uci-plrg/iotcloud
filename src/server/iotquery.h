@@ -16,6 +16,7 @@ class IoTQuery {
 	void processQuery();
 	
  private:
+	void sendResponse(char *data, int length);
 	void getQuery();
 	void getDirectory();
 	void readData();
