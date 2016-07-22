@@ -17,12 +17,15 @@ class IoTQuery {
   void processQuery();
   
  private:
-  void parseQuery();
+  void getQuery();
   void getDirectory();
   void readData();
-  int checkDirectory();
-  int openStatusFile();
+  bool checkDirectory();
+  bool openStatusFile();
   void updateStatusFile();
+  void decodeQuery();
+  void getSlot();
+  void putSlot();
   
   FCGX_Request * request;
   char *data;
@@ -35,7 +38,10 @@ class IoTQuery {
   long length;
   long firstentry;
   long lastentry;
+  long requestsequencenumber;
   int numqueueentries;
   int fd;
+  bool reqGetSlot;
+  bool reqPutSlot;
 };
 #endif
