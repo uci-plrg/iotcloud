@@ -3,12 +3,11 @@
 #include <iostream>
 #include "fcgio.h"
 #include "fcgi_stdio.h"
-#include <dirent.h>
 
 #define DEFAULT_SIZE 128
 #define OFFSET_MAX 0
-#define OFFSET_FIRST 4
-#define OFFSET_LAST 12
+#define OFFSET_OLD 4
+#define OFFSET_NEW 12
 
 class IoTQuery {
  public:
@@ -26,6 +25,8 @@ class IoTQuery {
 	void decodeQuery();
 	void getSlot();
 	void putSlot();
+	void removeOldestSlot();
+	char * getSlotFileName(long long);
 	
 	FCGX_Request * request;
 	char *data;
@@ -34,11 +35,10 @@ class IoTQuery {
 	const char * query;
 	const char * method;
 	const char * iotcloudroot;
-	DIR *dir;
-	long length;
-	long firstentry;
-	long lastentry;
-	long requestsequencenumber;
+	long long length;
+	long long oldestentry;
+	long long newestentry;
+	long long requestsequencenumber;
 	int numqueueentries;
 	int fd;
 	bool reqGetSlot;
