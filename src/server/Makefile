@@ -10,3 +10,6 @@ iotcloud.o: iotcloud.cpp iotquery.h
 
 iotquery.o: iotquery.cpp iotquery.h
 	g++ $(CPPFLAGS) -c -o iotquery.o iotquery.cpp
+
+clean:
+	rm *.o iotcloud.fcgi
