@@ -6,7 +6,8 @@ class LastMessage extends Entry {
 	private long machineid;
 	private long seqnum;
 	
-	LastMessage(long _machineid, long _seqnum) {
+	LastMessage(Slot slot, long _machineid, long _seqnum) {
+		super(slot);
 		machineid=_machineid;
 		seqnum=_seqnum;
 	}
@@ -19,10 +20,10 @@ class LastMessage extends Entry {
 		return seqnum;
 	}
 	
-	static Entry decode(ByteBuffer bb) {
+	static Entry decode(Slot slot, ByteBuffer bb) {
 		long machineid=bb.getLong();
 		long seqnum=bb.getLong();
-		return new LastMessage(machineid, seqnum);
+		return new LastMessage(slot, machineid, seqnum);
 	}
 
 	void encode(ByteBuffer bb) {
