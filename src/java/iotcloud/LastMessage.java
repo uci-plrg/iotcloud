@@ -5,7 +5,7 @@ import java.nio.ByteBuffer;
 class LastMessage extends Entry {
 	private long machineid;
 	private long seqnum;
-	
+
 	LastMessage(Slot slot, long _machineid, long _seqnum) {
 		super(slot);
 		machineid=_machineid;
@@ -19,7 +19,7 @@ class LastMessage extends Entry {
 	long getSequenceNumber() {
 		return seqnum;
 	}
-	
+
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		long machineid=bb.getLong();
 		long seqnum=bb.getLong();
@@ -31,7 +31,7 @@ class LastMessage extends Entry {
 		bb.putLong(machineid);
 		bb.putLong(seqnum);
 	}
-	
+
 	int getSize() {
 		return 2*Long.BYTES+Byte.BYTES;
 	}

@@ -57,7 +57,7 @@ void IoTQuery::decodeQuery() {
 	char * str=new char[len+1];
 	memcpy(str, query, len+1);
 	char *tok_ptr=str;
-	
+
 	/* Parse commands */
 	char *command=strsep(&tok_ptr, "&");
 	if (strncmp(command, "req=putslot", 11) == 0)
@@ -79,7 +79,7 @@ void IoTQuery::decodeQuery() {
 	//don't allow a really old sequence number
 	if (requestsequencenumber < oldestentry)
 		requestsequencenumber = oldestentry;
-	
+
 	/* Update size if we get request */
 	char * numqueueentries_str = tok_ptr;
 	if (numqueueentries_str != NULL &&
@@ -87,7 +87,7 @@ void IoTQuery::decodeQuery() {
 		numqueueentries_str = strchr(numqueueentries_str + 1, '=');
 		numqueueentries = strtoll(numqueueentries_str, NULL, 10);
 	}
-		
+
 	delete str;
 }
 
@@ -144,7 +144,7 @@ void IoTQuery::getSlot() {
 		delete filename;
 	}
 	const char header[]="getslot";
-	long long size=sizeof(header)-1+sizeof(numrequeststosend)+4*numrequeststosend+numbytes; //header + payload + file count + sizes
+	long long size=sizeof(header)-1+sizeof(numrequeststosend)+4*numrequeststosend+numbytes;																//header + payload + file count + sizes
 	char * response = new char[size];
 	long long offset=0;
 	memcpy(response, header, sizeof(header)-1);
@@ -153,26 +153,26 @@ void IoTQuery::getSlot() {
 	cerr << numrequeststosend << " " << numreq << endl;
 	memcpy(response + offset, &numreq, sizeof(numreq));
 	offset+=sizeof(numrequeststosend);
-	for(int i=0;i<numrequeststosend;i++) {
+	for(int i=0; i<numrequeststosend; i++) {
 		int filesize=htonl(filesizes[i]);
 		memcpy(response + offset, &filesize, sizeof(filesize));
 		offset+=sizeof(int);
 	}
-	
+
 	//copy file data
-	for(int i=0;i<numrequeststosend;i++) {
+	for(int i=0; i<numrequeststosend; i++) {
 		if (fdarray[i]>=0) {
 			doRead(fdarray[i], response+offset, filesizes[i]);
 			offset+=filesizes[i];
 		}
 	}
-	
+
 	//write response out
 	sendResponse(response, size);
 
 	//cleanup
 	delete response;
-	for(int i=0;i<numrequeststosend;i++) {
+	for(int i=0; i<numrequeststosend; i++) {
 		if (fdarray[i] >= 0)
 			close(fdarray[i]);
 	}
@@ -189,15 +189,15 @@ void IoTQuery::putSlot() {
 		//need to drop slot
 		removeOldestSlot();
 	}
-	
+
 	//write slot data out to file
 	char *filename = getSlotFileName(requestsequencenumber);
 	int slotfd = open(filename, O_CREAT|O_WRONLY, S_IRUSR| S_IWUSR);
 	doWrite(slotfd, data, length);
 	close(slotfd);
 	delete filename;
-	newestentry = requestsequencenumber; // update sequence number
-	updateStatusFile(); // update counts
+	newestentry = requestsequencenumber;													// update sequence number
+	updateStatusFile();																		// update counts
 	char command[]="putslot";
 	sendResponse(command, sizeof(command)-1);
 }
@@ -206,12 +206,12 @@ void IoTQuery::sendResponse(char * bytes, int len) {
 	cout << "Accept-Ranges: bytes\r\n"
 			 << "Content-Length: " << len << "\r\n"
 			 << "\r\n";
-	cout.write(bytes, len);	
+	cout.write(bytes, len);
 }
 
 char * IoTQuery::getSlotFileName(long long slot) {
 	int directorylen=strlen(directory);
-	char * filename=new char[25+directorylen];//19 digits for long number + 4 characters for SLOT + 1 character for null termination
+	char * filename=new char[25+directorylen];														//19 digits for long number + 4 characters for SLOT + 1 character for null termination
 	snprintf(filename, 24+directorylen+1, "%s/SLOT%lld", directory, slot);
 	return filename;
 }
@@ -249,7 +249,7 @@ void IoTQuery::processQuery() {
 	flock(fd, LOCK_EX);
 
 	decodeQuery();
-	
+
 	if (reqGetSlot)
 		getSlot();
 	else if (reqPutSlot)
@@ -332,7 +332,7 @@ bool IoTQuery::openStatusFile() {
 		cerr << strerror(errno) << " error opening statusfile" << endl;
 		return false;
 	}
-	
+
 	int size;
 	int needwrite=0;
 	if (doread(fd, &size, sizeof(size), OFFSET_MAX))

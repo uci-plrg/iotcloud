@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 class KeyValue extends Entry {
 	private IoTString key;
 	private IoTString value;
-	
+
 	KeyValue(Slot slot, IoTString _key, IoTString _value) {
 		super(slot);
 		key=_key;
@@ -18,7 +18,7 @@ class KeyValue extends Entry {
 	IoTString getValue() {
 		return value;
 	}
-	
+
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		int keylength=bb.getInt();
 		int valuelength=bb.getInt();

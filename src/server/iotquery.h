@@ -10,12 +10,12 @@
 #define OFFSET_NEW 12
 
 class IoTQuery {
- public:
+public:
 	IoTQuery(FCGX_Request * request);
 	~IoTQuery();
 	void processQuery();
-	
- private:
+
+private:
 	void sendResponse(char *data, int length);
 	void getQuery();
 	void getDirectory();
@@ -28,7 +28,7 @@ class IoTQuery {
 	void putSlot();
 	void removeOldestSlot();
 	char * getSlotFileName(long long);
-	
+
 	FCGX_Request * request;
 	char *data;
 	char *directory;

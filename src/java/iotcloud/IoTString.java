@@ -8,7 +8,7 @@ public class IoTString {
 
 	private IoTString() {
 	}
-	
+
 	public IoTString(byte[] _array) {
 		array=(byte[]) _array.clone();
 		hashcode=Arrays.hashCode(array);
@@ -29,7 +29,7 @@ public class IoTString {
 	byte[] internalBytes() {
 		return array;
 	}
-	
+
 	public int hashCode() {
 		return hashcode;
 	}
@@ -41,7 +41,7 @@ public class IoTString {
 	public byte[] getBytes() {
 		return (byte[]) array.clone();
 	}
-	
+
 	public boolean equals(Object o) {
 		if (o instanceof IoTString) {
 			IoTString i=(IoTString)o;
