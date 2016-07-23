@@ -14,10 +14,6 @@ class Slot {
 	long machineid;
 	Vector<Entry> entries;
 
-	Slot(Vector _entries) {
-		entries=_entries;
-	}
-
 	Slot(long _seqnum, long _machineid, byte[] _prevhmac, byte[] _hmac, Vector<Entry> _entries) {
 		seqnum=_seqnum;
 		machineid=_machineid;
