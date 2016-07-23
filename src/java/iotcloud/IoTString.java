@@ -1,6 +1,6 @@
-package IoTCloud;
+package iotcloud;
 
-import util.Arrays;
+import java.util.Arrays;
 
 public class IoTString {
 	byte[] array;

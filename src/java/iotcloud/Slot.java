@@ -26,6 +26,14 @@ class Slot {
 		seqnum=_seqnum;
 	}
 
+	byte[] getHMAC() {
+		return hmac;
+	}
+
+	byte[] getPrevHMAC() {
+		return prevhmac;
+	}
+	
 	static Slot decode(byte[] array, Mac mac) {
 		mac.update(array, HMAC_SIZE, array.length-HMAC_SIZE);
 		byte[] realmac=mac.doFinal();
