@@ -33,4 +33,8 @@ class RejectedMessage extends Entry {
 	int getSize() {
 		return 3*Long.BYTES + 2*Byte.BYTES;
 	}
+
+	byte getType() {
+		return Entry.TypeRejectedMessage;
+	}
 }

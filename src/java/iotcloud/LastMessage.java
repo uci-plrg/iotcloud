@@ -26,4 +26,10 @@ class LastMessage extends Entry {
 	int getSize() {
 		return 2*Long.BYTES+Byte.BYTES;
 	}
+
+	byte getType() {
+		return Entry.TypeLastMessage;
+	}
 }
+
+

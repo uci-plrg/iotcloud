@@ -30,4 +30,8 @@ class KeyValue extends Entry {
 	int getSize() {
 		return 2*Integer.BYTES+key.length+value.length+Byte.BYTES;
 	}
+
+	byte getType() {
+		return Entry.TypeKeyValue;
+	}
 }

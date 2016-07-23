@@ -6,7 +6,8 @@ abstract class Entry {
 	static final byte TypeLastMessage = 2;
 	static final byte TypeRejectedMessage = 3;
 	static final byte TypeTableStatus = 4;
-
+	boolean islive = true;
+	
 	static Entry decode(ByteBuffer bb) {
 		byte type=bb.get();
 		switch(type) {
@@ -23,7 +24,17 @@ abstract class Entry {
 		}
 	}
 
+	boolean isLive() {
+		return islive;
+	}
+
+	void setDead() {
+		islive = false;
+	}
+	
 	abstract void encode(ByteBuffer bb);
 
 	abstract int getSize();
+
+	abstract byte getType();
 }

@@ -21,4 +21,8 @@ class TableStatus extends Entry {
 	int getSize() {
 		return Integer.BYTES+Byte.BYTES;
 	}
+	
+	byte getType() {
+		return Entry.TypeTableStatus;
+	}
 }
