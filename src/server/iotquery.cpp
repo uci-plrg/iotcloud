@@ -75,6 +75,10 @@ void IoTQuery::decodeQuery() {
 			requestsequencenumber = strtoll(sequencenumber_str + 1, NULL, 10);
 		}
 	}
+
+	//don't allow a really old sequence number
+	if (requestsequencenumber < oldestentry)
+		requestsequencenumber = oldestentry;
 	
 	/* Update size if we get request */
 	char * numqueueentries_str = tok_ptr;
