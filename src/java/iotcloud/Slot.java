@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import javax.crypto.Mac;
 import java.util.Arrays;
 
-class Slot {
+class Slot implements Liveness {
 	static final int SLOT_SIZE=2048;
 	static final int HMAC_SIZE=32;
 

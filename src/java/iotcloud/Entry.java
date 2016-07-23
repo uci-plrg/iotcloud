@@ -1,7 +1,7 @@
 package iotcloud;
 import java.nio.ByteBuffer;
 
-abstract class Entry {
+abstract class Entry implements Liveness {
 	static final byte TypeKeyValue = 1;
 	static final byte TypeLastMessage = 2;
 	static final byte TypeRejectedMessage = 3;
@@ -33,7 +33,7 @@ abstract class Entry {
 		return islive;
 	}
 
-	void setDead() {
+	void decrementLiveCount() {
 		islive = false;
 		parentslot.decrementLiveCount();
 	}

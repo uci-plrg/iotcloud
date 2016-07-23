@@ -1,0 +1,4 @@
+package iotcloud;
+
+interface Liveness {
+}
