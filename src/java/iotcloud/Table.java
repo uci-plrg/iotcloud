@@ -22,7 +22,7 @@ public class Table {
 			decryptCipher.init(Cipher.DECRYPT_MODE, secret);
 			hmac = Mac.getInstance("HmacSHA256");
 			hmac.init(secret);
-			cloud=new CloudComm(baseurl, encryptCipher, decryptCipher);
+			cloud=new CloudComm(baseurl, encryptCipher, decryptCipher, hmac);
 		} catch (Exception e) {
 			throw new Error("Failed To Initialize Ciphers");
 		}
@@ -38,4 +38,7 @@ public class Table {
 			throw new Error("Failed generating key.");
 		}
 	}
+
+
+
 }

@@ -41,7 +41,7 @@ class Slot {
 		long seqnum=bb.getLong();
 		long machineid=bb.getLong();
 		int numentries=bb.getInt();
-		Vector<Entry> entries=new Vector();
+		Vector<Entry> entries=new Vector<Entry>();
 		for(int i=0;i<numentries;i++) {
 			entries.add(Entry.decode(bb));
 		}
