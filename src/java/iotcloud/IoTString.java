@@ -6,6 +6,9 @@ public class IoTString {
 	byte[] array;
 	int hashcode;
 
+	private IoTString() {
+	}
+	
 	public IoTString(byte[] _array) {
 		array=(byte[]) _array.clone();
 		hashcode=Arrays.hashCode(array);
@@ -16,6 +19,17 @@ public class IoTString {
 		hashcode=Arrays.hashCode(array);
 	}
 
+	static IoTString shallow(byte[] _array) {
+		IoTString i=new IoTString();
+		i.array = _array;
+		i.hashcode = Arrays.hashCode(_array);
+		return i;
+	}
+
+	byte[] internalBytes() {
+		return array;
+	}
+	
 	public int hashCode() {
 		return hashcode;
 	}
@@ -34,5 +48,9 @@ public class IoTString {
 			return Arrays.equals(array, i.array);
 		}
 		return false;
+	}
+
+	public int length() {
+		return array.length;
 	}
 }

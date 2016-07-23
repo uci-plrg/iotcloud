@@ -84,6 +84,10 @@ class Slot {
 		return seqnum;
 	}
 
+	long getMachineID() {
+		return machineid;
+	}
+	
 	byte[] getBytes() {
 		return null;
 	}

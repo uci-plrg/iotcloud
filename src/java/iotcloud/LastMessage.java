@@ -11,6 +11,14 @@ class LastMessage extends Entry {
 		seqnum=_seqnum;
 	}
 
+	long getMachineID() {
+		return machineid;
+	}
+
+	long getSequenceNumber() {
+		return seqnum;
+	}
+	
 	static Entry decode(ByteBuffer bb) {
 		long machineid=bb.getLong();
 		long seqnum=bb.getLong();
