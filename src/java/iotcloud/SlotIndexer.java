@@ -4,7 +4,7 @@ class SlotIndexer {
 	private Slot[] updates;
 	private SlotBuffer buffer;
 	private long firstslotseqnum;
-	
+
 	SlotIndexer(Slot[] _updates, SlotBuffer _buffer) {
 		buffer = _buffer;
 		updates = _updates;

@@ -7,7 +7,7 @@ class SlotBuffer {
 	private int head;
 	private int tail;
 	private long oldestseqn;
-	
+
 	SlotBuffer() {
 		array=new Slot[DEFAULT_SIZE+1];
 	}
@@ -17,7 +17,7 @@ class SlotBuffer {
 			return head - tail;
 		return (array.length + head) - tail;
 	}
-	
+
 	void resize(int newsize) {
 		if (newsize == (array.length-1))
 			return;
@@ -54,11 +54,11 @@ class SlotBuffer {
 				return null;
 			index-= array.length;
 		}
-		
+
 		if (index >= array.length ||
 				index >= head)
 			return null;
-		
+
 		return array[index];
 	}
 
