@@ -130,7 +130,6 @@ public class Table {
 			throw new Error("Unrecognized type");
 		}
 		
-		//Check that nothing funny happened
 		if (machineid == localmachineid) {
 			if (lastmsgseqnum != seqnum)
 				throw new Error("Server Error: Mismatch on local machine sequence number");
