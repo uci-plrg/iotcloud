@@ -2,11 +2,17 @@ package iotcloud;
 import java.io.*;
 import java.net.*;
 import java.util.Arrays;
+import javax.crypto.*;
 
 class CloudComm {
 	String baseurl;
-	CloudComm(String _baseurl) {
+	Cipher encryptcipher;
+	Cipher decryptcipher;
+	
+	CloudComm(String _baseurl, Cipher _encrypt, Cipher _decrypt) {
 		this.baseurl=_baseurl;
+		this.encryptcipher = _encrypt;
+		this.decryptcipher = _decrypt;
 	}
 	
 	private URL buildRequest(boolean isput, long sequencenumber, long maxentries) throws IOException {
