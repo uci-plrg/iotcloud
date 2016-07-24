@@ -306,7 +306,7 @@ search:
 			Slot prevslot=indexer.getSlot(currslot.getSequenceNumber()-1);
 			if (prevslot != null &&
 					!Arrays.equals(prevslot.getHMAC(), currslot.getPrevHMAC()))
-				throw new Error("Server Error: Invalid HMAC Chain");
+				throw new Error("Server Error: Invalid HMAC Chain"+currslot+" "+prevslot);
 		}
 	}
 }

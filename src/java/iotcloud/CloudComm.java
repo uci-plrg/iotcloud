@@ -27,8 +27,6 @@ class CloudComm {
 	private void initKey(String password) {
 		try {
 			salt=new byte[SALT_SIZE];
-			SecureRandom random = new SecureRandom();
-			random.nextBytes(salt);
 			PBEKeySpec keyspec = new PBEKeySpec(password.toCharArray(), salt, 65536, 128);
 			SecretKey tmpkey = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(keyspec);
 			this.key = new SecretKeySpec(tmpkey.getEncoded(), "AES");
@@ -66,11 +64,10 @@ class CloudComm {
 			URLConnection con=url.openConnection();
 			HttpURLConnection http = (HttpURLConnection) con;
 			http.setRequestMethod("POST");
-			http.setFixedLengthStreamingMode(bytes.length + SALT_SIZE);
+			http.setFixedLengthStreamingMode(bytes.length);
 			http.setDoOutput(true);
 			http.connect();
 			OutputStream os=http.getOutputStream();
-			os.write(salt);
 			os.write(bytes);
 			System.out.println(http.getResponseMessage());
 
