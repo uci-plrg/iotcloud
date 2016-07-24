@@ -3,23 +3,52 @@ import java.io.*;
 import java.net.*;
 import java.util.Arrays;
 import javax.crypto.*;
+import javax.crypto.spec.*;
+import java.security.SecureRandom;
 
 class CloudComm {
 	String baseurl;
 	Cipher encryptcipher;
 	Cipher decryptcipher;
 	Mac mac;
+	byte[] salt;
+	SecretKeySpec key;
+	static final int SALT_SIZE = 8;
 
+	
 	CloudComm() {
 	}
 
-	CloudComm(String _baseurl, Cipher _encrypt, Cipher _decrypt, Mac _mac) {
+	CloudComm(String _baseurl, String password) {
 		this.baseurl=_baseurl;
-		this.encryptcipher = _encrypt;
-		this.decryptcipher = _decrypt;
-		this.mac = _mac;
+		initCloud(password);
 	}
 
+	private void initKey(String password) {
+		try {
+			salt=new byte[SALT_SIZE];
+			SecureRandom random = new SecureRandom();
+			random.nextBytes(salt);
+			PBEKeySpec keyspec = new PBEKeySpec(password.toCharArray(), salt, 65536, 128);
+			SecretKey key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(keyspec);
+			key = new SecretKeySpec(key.getEncoded(), "AES");
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("Failed generating key.");
+		}
+	}
+
+	private void initCloud(String password) {
+		try {
+			initKey(password);
+			mac = Mac.getInstance("HmacSHA256");
+			mac.init(key);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("Failed To Initialize Ciphers");
+		}
+	}
+	
 	private URL buildRequest(boolean isput, long sequencenumber, long maxentries) throws IOException {
 		String reqstring=isput?"req=putslot":"req=getslot";
 		String urlstr=baseurl+"?"+reqstring+"&seq="+sequencenumber;
@@ -37,10 +66,11 @@ class CloudComm {
 			URLConnection con=url.openConnection();
 			HttpURLConnection http = (HttpURLConnection) con;
 			http.setRequestMethod("POST");
-			http.setFixedLengthStreamingMode(bytes.length);
+			http.setFixedLengthStreamingMode(bytes.length + SALT_SIZE);
 			http.setDoOutput(true);
 			http.connect();
 			OutputStream os=http.getOutputStream();
+			os.write(salt);
 			os.write(bytes);
 			System.out.println(http.getResponseMessage());
 
@@ -59,6 +89,13 @@ class CloudComm {
 		}
 	}
 
+	/*
+			Cipher encryptCipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+			encryptCipher.init(Cipher.ENCRYPT_MODE, secret);
+			Cipher decryptCipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+			decryptCipher.init(Cipher.DECRYPT_MODE, secret);
+	*/
+	
 	public Slot[] getSlots(long sequencenumber) {
 		try {
 			URL url=buildRequest(false, sequencenumber, 0);
