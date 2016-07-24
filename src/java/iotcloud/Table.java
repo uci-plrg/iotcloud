@@ -1,6 +1,7 @@
 package iotcloud;
 import java.util.HashMap;
 import java.util.Arrays;
+import java.util.Vector;
 import javax.crypto.spec.*;
 import javax.crypto.*;
 
@@ -15,6 +16,7 @@ final public class Table {
 	private long localmachineid;
   private TableStatus lastTableStatus;
   static final int FREE_SLOTS = 10;
+  static final int FORCED_RESIZE_INCREMENT = 20;
   
 	public Table(String baseurl, String password, long _localmachineid) {
 		localmachineid=_localmachineid;
@@ -63,21 +65,74 @@ final public class Table {
 	}
 
 	public IoTString put(IoTString key, IoTString value) {
-    Slot s=new Slot(sequencenumber+1, localmachineid, buffer.getSlot(sequencenumber).getHMAC());
+    while(true) {
+      KeyValue oldvalue=table.get(key);
+      if (tryput(key, value)) {
+        return oldvalue.getValue();
+      }
+    }
+  }
 
+  private boolean tryput(IoTString key, IoTString value) {
+    Slot s=new Slot(sequencenumber+1, localmachineid, buffer.getSlot(sequencenumber).getHMAC());
+    boolean forcedresize = false;
+
+    long seqn = buffer.getOldestSeqNum();
+    
     if ((numslots - buffer.size()) < FREE_SLOTS) {
       //have to check whether we have enough free slots
-      long seqn = buffer.getNewestSeqNum() + 1 - numslots;
-      for(int i=0; i < FREE_SLOTS; i++, seqn--) {
+      seqn = buffer.getNewestSeqNum() + 1 - numslots;
+      for(int i=0; i < FREE_SLOTS; i++, seqn++) {
         Slot prevslot=buffer.getSlot(seqn);
         if (!prevslot.isLive())
           continue;
-        
+        Vector<Entry> liveentries = prevslot.getLiveEntries();
+        for(Entry liveentry:liveentries) {
+          if (s.hasSpace(liveentry))
+            s.addEntry(liveentry);
+          else if (i==0) {
+            if (s.canFit(liveentry))
+              s.addEntry(liveentry);
+            else
+              forcedresize = true;
+          }
+        }
       }
     }
+    KeyValue kv=new KeyValue(s, key, value);
+    boolean insertedkv=false;
+    if (s.hasSpace(kv)) {
+      s.addEntry(kv);
+      insertedkv=true;
+    }
 
-
-    return null;
+    long newestseqnum=buffer.getNewestSeqNum();
+    search:
+    for(;seqn<=newestseqnum;seqn++) {
+      Slot prevslot=buffer.getSlot(seqn);
+      if (!prevslot.isLive())
+        continue;
+      Vector<Entry> liveentries = prevslot.getLiveEntries();
+      for(Entry liveentry:liveentries) {
+        if (s.hasSpace(liveentry))
+          s.addEntry(liveentry);
+        else
+          break search;
+      }
+    }
+    
+    int max=0;
+    if (forcedresize)
+      max = numslots + FORCED_RESIZE_INCREMENT;
+    Slot[] array=cloud.putSlot(s, max);
+    if (array == null)
+      array = new Slot[] {s};
+    else
+      insertedkv=false;
+    
+		validateandupdate(array); // update data structure
+    
+    return insertedkv;
 	}
 
 	private void validateandupdate(Slot[] newslots) {

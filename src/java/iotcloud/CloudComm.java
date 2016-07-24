@@ -25,7 +25,7 @@ class CloudComm {
 		return new URL(urlstr);
 	}
 
-	public Slot[] putSlot(Slot slot, int max) throws IOException {
+	public Slot[] putSlot(Slot slot, int max) {
 		try {
 			long sequencenumber=slot.getSequenceNumber();
 			byte[] bytes=slot.encode(mac);
