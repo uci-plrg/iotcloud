@@ -26,3 +26,7 @@ SetEnv IOTCLOUD_ROOT /iotcloud/
 6) Create the /iotcloud directory.
 
 7) Create the account directory in the /iotcloud directory.  For example, test.iotcloud and give it permissions that the apache daemon can write to.
+
+8) Compile cloud server by typing make
+
+9) Copy it to the cgi-bin directory.
