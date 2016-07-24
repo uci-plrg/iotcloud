@@ -12,7 +12,8 @@ class TestCloudComm extends CloudComm {
 	}
 
 	public synchronized Slot[] putSlot(Slot slot, int max) {
-		if (buffer.getNewestSeqNum()+1 == slot.getSequenceNumber()) {
+		if ((buffer.size()==0 && 1 == slot.getSequenceNumber()) ||
+				buffer.getNewestSeqNum()+1 == slot.getSequenceNumber()) {
 			if (max!=0)
 				buffer.resize(max);
 			buffer.putSlot(slot);

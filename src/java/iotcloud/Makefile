@@ -9,7 +9,7 @@ server:
 	$(JAVAC) -d $(BIN_DIR) *.java
 
 doc: server
-	$(JAVADOC) -d $(DOCS_DIR) *.java
+	$(JAVADOC) -private -d $(DOCS_DIR) *.java
 
 clean:
 	rm -r bin/*

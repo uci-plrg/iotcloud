@@ -14,6 +14,7 @@ public class Test {
 			IoTString ib=new IoTString(b);
 			t1.put(ia, ia);
 			t2.put(ib, ib);
+			t1.update();
 			System.out.println(ib+"->"+t1.get(ib));
 			System.out.println(ia+"->"+t2.get(ia));
 		}
