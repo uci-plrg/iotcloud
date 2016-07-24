@@ -10,6 +10,8 @@ class SlotBuffer {
 
 	SlotBuffer() {
 		array=new Slot[DEFAULT_SIZE+1];
+		head=tail=0;
+		oldestseqn=0;
 	}
 
 	int size() {
@@ -18,6 +20,10 @@ class SlotBuffer {
 		return (array.length + head) - tail;
 	}
 
+	int capacity() {
+		return array.length - 1;
+	}
+	
 	void resize(int newsize) {
 		if (newsize == (array.length-1))
 			return;
