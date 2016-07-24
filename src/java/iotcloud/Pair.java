@@ -1,19 +1,19 @@
 package iotcloud;
 
-public class Pair<A,B> {
+class Pair<A,B> {
 	private A a;
 	private B b;
-
-	public Pair(A a, B b) {
+  
+	Pair(A a, B b) {
 		this.a=a;
 		this.b=b;
 	}
 
-	public A getFirst() {
+	A getFirst() {
 		return a;
 	}
 
-	public B getSecond() {
+	B getSecond() {
 		return b;
 	}
 

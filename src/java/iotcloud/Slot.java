@@ -14,7 +14,8 @@ class Slot implements Liveness {
 	private long machineid;
 	private Vector<Entry> entries;
 	private int livecount;
-
+	private boolean seqnumlive;
+	
 	Slot(long _seqnum, long _machineid, byte[] _prevhmac, byte[] _hmac) {
 		seqnum=_seqnum;
 		machineid=_machineid;
@@ -22,10 +23,11 @@ class Slot implements Liveness {
 		hmac=_hmac;
 		entries=new Vector<Entry>();
 		livecount=1;
+		seqnumlive=true;
 	}
 
-	Slot(long _seqnum, byte[] _bytes) {
-		seqnum=_seqnum;
+	Slot(long _seqnum, long _machineid, byte[] _prevhmac) {
+		this(_seqnum, _machineid, _prevhmac, new byte[HMAC_SIZE]);
 	}
 
 	byte[] getHMAC() {
@@ -100,6 +102,11 @@ class Slot implements Liveness {
 		return null;
 	}
 
+	void setDead() {
+		decrementLiveCount();
+		seqnumlive=false;
+	}
+	
 	void decrementLiveCount() {
 		livecount--;
 	}

@@ -2,7 +2,7 @@ package iotcloud;
 
 import java.util.Arrays;
 
-public class IoTString {
+final public class IoTString {
 	byte[] array;
 	int hashcode;
 

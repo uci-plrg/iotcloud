@@ -67,6 +67,6 @@ class SlotBuffer {
 	}
 
 	long getNewestSeqNum() {
-		return oldestseqn + size();
+		return oldestseqn + size() - 1;
 	}
 }
