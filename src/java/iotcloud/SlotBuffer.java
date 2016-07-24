@@ -43,11 +43,17 @@ class SlotBuffer {
 	void putSlot(Slot s) {
 		array[head]=s;
 		head++;
+		if (head >= array.length)
+			head=0;
+		
 		if (oldestseqn==0)
 			oldestseqn = s.getSequenceNumber();
 
 		if (head==tail) {
 			tail++;
+			if (tail >= array.length)
+				tail=0;
+			
 			oldestseqn++;
 		}
 	}
@@ -64,7 +70,15 @@ class SlotBuffer {
 		if (index >= array.length ||
 				index >= head)
 			return null;
+		if (index < 0) {
+			System.out.println("seqnum="+seqnum);
+			System.out.println("olestseqn="+oldestseqn);
+			System.out.println("diff="+diff);
+			System.out.println("tail="+tail);
 
+
+		}
+		
 		return array[index];
 	}
 
