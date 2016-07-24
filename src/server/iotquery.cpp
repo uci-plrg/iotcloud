@@ -84,7 +84,7 @@ void IoTQuery::decodeQuery() {
 	char * numqueueentries_str = tok_ptr;
 	if (numqueueentries_str != NULL &&
 			strncmp(numqueueentries_str, "max=", 4) == 0) {
-		numqueueentries_str = strchr(numqueueentries_str + 1, '=');
+		numqueueentries_str = strchr(numqueueentries_str, '=') + 1;
 		numqueueentries = strtoll(numqueueentries_str, NULL, 10);
 	}
 
@@ -150,7 +150,6 @@ void IoTQuery::getSlot() {
 	memcpy(response, header, sizeof(header)-1);
 	offset+=sizeof(header)-1;
 	int numreq=htonl(numrequeststosend);
-	cerr << numrequeststosend << " " << numreq << endl;
 	memcpy(response + offset, &numreq, sizeof(numreq));
 	offset+=sizeof(numrequeststosend);
 	for(int i=0; i<numrequeststosend; i++) {
