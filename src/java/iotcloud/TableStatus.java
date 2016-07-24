@@ -12,7 +12,7 @@ class TableStatus extends Entry {
 	int getMaxSlots() {
 		return maxslots;
 	}
-  
+
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		int maxslots=bb.getInt();
 		return new TableStatus(slot, maxslots);

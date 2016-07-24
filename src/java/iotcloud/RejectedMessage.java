@@ -3,9 +3,9 @@ import java.nio.ByteBuffer;
 
 class RejectedMessage extends Entry {
 	private long machineid;
-	private long oldseqnum;												//Oldest seqnum in range
-	private long newseqnum;												//Newest seqnum in range (inclusive)
-	private boolean equalto;															//Is message sent or not sent by machineid
+	private long oldseqnum;																																																//Oldest seqnum in range
+	private long newseqnum;																																																//Newest seqnum in range (inclusive)
+	private boolean equalto;																																																															//Is message sent or not sent by machineid
 
 	RejectedMessage(Slot slot, long _machineid, long _oldseqnum, long _newseqnum, boolean _equalto) {
 		super(slot);

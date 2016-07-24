@@ -23,7 +23,7 @@ class SlotBuffer {
 	int capacity() {
 		return array.length - 1;
 	}
-	
+
 	void resize(int newsize) {
 		if (newsize == (array.length-1))
 			return;
@@ -40,20 +40,27 @@ class SlotBuffer {
 		head = 0;
 	}
 
-	void putSlot(Slot s) {
-		array[head]=s;
+	private void incrementHead() {
 		head++;
 		if (head >= array.length)
 			head=0;
-		
+	}
+
+	private void incrementTail() {
+		tail++;
+		if (tail >= array.length)
+			tail=0;
+	}
+
+	void putSlot(Slot s) {
+		array[head]=s;
+		incrementHead();
+
 		if (oldestseqn==0)
 			oldestseqn = s.getSequenceNumber();
 
 		if (head==tail) {
-			tail++;
-			if (tail >= array.length)
-				tail=0;
-			
+			incrementTail();
 			oldestseqn++;
 		}
 	}
@@ -61,24 +68,18 @@ class SlotBuffer {
 	Slot getSlot(long seqnum) {
 		int diff=(int) (seqnum-oldestseqn);
 		int index=diff + tail;
-		if (index > array.length) {
+		if (index >= array.length) {
 			if (head >= tail)
 				return null;
 			index-= array.length;
 		}
 
-		if (index >= array.length ||
-				index >= head)
+		if (index >= array.length)
 			return null;
-		if (index < 0) {
-			System.out.println("seqnum="+seqnum);
-			System.out.println("olestseqn="+oldestseqn);
-			System.out.println("diff="+diff);
-			System.out.println("tail="+tail);
 
+		if (head >= tail && index >= head)
+			return null;
 
-		}
-		
 		return array[index];
 	}
 

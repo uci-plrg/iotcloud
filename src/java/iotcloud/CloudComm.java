@@ -12,7 +12,7 @@ class CloudComm {
 
 	CloudComm() {
 	}
-	
+
 	CloudComm(String _baseurl, Cipher _encrypt, Cipher _decrypt, Mac _mac) {
 		this.baseurl=_baseurl;
 		this.encryptcipher = _encrypt;

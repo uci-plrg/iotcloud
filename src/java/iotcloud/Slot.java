@@ -17,7 +17,7 @@ class Slot implements Liveness {
 	private int livecount;
 	private boolean seqnumlive;
 	private int freespace;
-	
+
 	Slot(long _seqnum, long _machineid, byte[] _prevhmac, byte[] _hmac) {
 		seqnum=_seqnum;
 		machineid=_machineid;
@@ -60,7 +60,7 @@ class Slot implements Liveness {
 		int newfreespace = freespace - e.getSize();
 		return newfreespace >= 0;
 	}
-	
+
 	Vector<Entry> getEntries() {
 		return entries;
 	}
@@ -92,7 +92,7 @@ class Slot implements Liveness {
 	byte[] encode(Mac mac) {
 		byte[] array=new byte[SLOT_SIZE];
 		ByteBuffer bb=ByteBuffer.wrap(array);
-		bb.position(HMAC_SIZE);																															//Leave space for the HMACs
+		bb.position(HMAC_SIZE);																																																																																																																															//Leave space for the HMACs
 		bb.put(prevhmac);
 		bb.putLong(seqnum);
 		bb.putLong(machineid);
@@ -111,7 +111,7 @@ class Slot implements Liveness {
 	int getBaseSize() {
 		return 2*HMAC_SIZE+2*Long.BYTES+Integer.BYTES;
 	}
-	
+
 	Vector<Entry> getLiveEntries() {
 		Vector<Entry> liveEntries=new Vector<Entry>();
 		for(Entry entry: entries)
@@ -120,10 +120,10 @@ class Slot implements Liveness {
 
 		if (seqnumlive)
 			liveEntries.add(new LastMessage(this, machineid, seqnum));
-		
+
 		return liveEntries;
 	}
-	
+
 	long getSequenceNumber() {
 		return seqnum;
 	}
@@ -140,7 +140,7 @@ class Slot implements Liveness {
 		decrementLiveCount();
 		seqnumlive=false;
 	}
-	
+
 	void decrementLiveCount() {
 		livecount--;
 	}

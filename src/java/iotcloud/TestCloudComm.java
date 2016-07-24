@@ -29,7 +29,7 @@ class TestCloudComm extends CloudComm {
 			sequencenumber=oldestseqnum;
 		int numslots=(int)((newestseqnum - sequencenumber)+1);
 		Slot[] slots=new Slot[numslots];
-		for(int i=0;i<numslots;i++,sequencenumber++)
+		for(int i=0; i<numslots; i++,sequencenumber++)
 			slots[i]=buffer.getSlot(sequencenumber);
 		return slots;
 	}
