@@ -1,3 +1,2 @@
-1) check expiration of rejectedmessage entries
-2) add crypto
-3) handle Salt
+1) add crypto
+2) handle Salt
