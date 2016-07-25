@@ -102,7 +102,6 @@ class CloudComm {
 			http.connect();
 			OutputStream os=http.getOutputStream();
 			os.write(bytes);
-			System.out.println(http.getResponseMessage());
 
 			InputStream is=http.getInputStream();
 			DataInputStream dis=new DataInputStream(is);
@@ -140,7 +139,6 @@ class CloudComm {
 			HttpURLConnection http = (HttpURLConnection) con;
 			http.setRequestMethod("POST");
 			http.connect();
-			System.out.println(http.getResponseMessage());
 			InputStream is=http.getInputStream();
 
 			DataInputStream dis=new DataInputStream(is);
