@@ -38,4 +38,8 @@ class TableStatus extends Entry {
 	byte getType() {
 		return Entry.TypeTableStatus;
 	}
+
+	Entry getCopy(Slot s) {
+		return new TableStatus(s, maxslots);
+	}
 }

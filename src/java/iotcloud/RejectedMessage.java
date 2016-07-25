@@ -81,4 +81,8 @@ class RejectedMessage extends Entry {
 	byte getType() {
 		return Entry.TypeRejectedMessage;
 	}
+	
+	Entry getCopy(Slot s) {
+		return new RejectedMessage(s, machineid, oldseqnum, newseqnum, equalto);
+	}
 }

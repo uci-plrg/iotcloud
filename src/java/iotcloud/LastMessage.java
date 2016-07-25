@@ -46,6 +46,10 @@ class LastMessage extends Entry {
 	byte getType() {
 		return Entry.TypeLastMessage;
 	}
+
+	Entry getCopy(Slot s) {
+		return new LastMessage(s, machineid, seqnum);
+	}
 }
 
 

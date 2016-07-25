@@ -50,4 +50,12 @@ class KeyValue extends Entry {
 	byte getType() {
 		return Entry.TypeKeyValue;
 	}
+
+	public String toString() {
+		return value.toString();
+	}
+
+	Entry getCopy(Slot s) {
+		return new KeyValue(s, key, value);
+	}
 }

@@ -85,4 +85,10 @@ abstract class Entry implements Liveness {
 	 */
 
 	abstract byte getType();
+
+	/**
+	 * Returns a copy of the Entry that can be added to a different slot.
+	 */
+	abstract Entry getCopy(Slot s);
+
 }
