@@ -3,6 +3,13 @@ import java.util.HashMap;
 import java.util.Arrays;
 import java.util.Vector;
 
+/**
+ * IoTTable data structure.  Provides client inferface.
+ * @author Brian Demsky
+ * @version 1.0
+ */
+
+
 final public class Table {
 	private int numslots;
 	private HashMap<IoTString, KeyValue> table=new HashMap<IoTString, KeyValue>();
@@ -35,7 +42,7 @@ final public class Table {
 		Slot[] newslots=cloud.getSlots(sequencenumber+1);
 		validateandupdate(newslots, true);
 	}
-	
+
 	public void update() {
 		Slot[] newslots=cloud.getSlots(sequencenumber+1);
 
@@ -57,7 +64,8 @@ final public class Table {
 		Slot[] array=cloud.putSlot(s, numslots);
 		if (array == null) {
 			array = new Slot[] {s};
-			validateandupdate(array, true);										// update data structure
+			/* update data structure */
+			validateandupdate(array, true);
 		} else {
 			throw new Error("Error on initialization");
 		}
@@ -85,7 +93,7 @@ final public class Table {
 		}
 
 		if ((numslots - buffer.size()) < FREE_SLOTS) {
-			//have to check whether we have enough free slots
+			/* have to check whether we have enough free slots */
 			long fullfirstseqn = buffer.getNewestSeqNum() + 1 - numslots;
 			seqn = fullfirstseqn < 1?1:fullfirstseqn;
 			for(int i=0; i < FREE_SLOTS; i++, seqn++) {
@@ -141,7 +149,8 @@ search:
 		else
 			insertedkv=false;
 
-		validateandupdate(array, true);							// update data structure
+		/* update data structure */
+		validateandupdate(array, true);
 
 		return insertedkv;
 	}
@@ -156,8 +165,8 @@ search:
 
 
 	private void validateandupdate(Slot[] newslots, boolean acceptupdatestolocal) {
-		//The cloud communication layer has checked slot HMACs already
-		//before decoding
+		/* The cloud communication layer has checked slot HMACs already
+		         before decoding */
 		if (newslots.length==0)
 			return;
 
@@ -174,13 +183,13 @@ search:
 			processSlot(indexer, slot, acceptupdatestolocal);
 		}
 
-		//If there is a gap, check to see if the server sent us everything
+		/* If there is a gap, check to see if the server sent us everything. */
 		if (firstseqnum != (sequencenumber+1))
 			checkNumSlots(newslots.length);
 
 		commitNewMaxSize();
 
-		//commit new to slots
+		/* Commit new to slots. */
 		for(Slot slot:newslots) {
 			buffer.putSlot(slot);
 		}

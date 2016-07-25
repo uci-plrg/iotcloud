@@ -1,4 +1,4 @@
 1) check expiration of rejectedmessage entries
 2) check missing machine messages
 3) add crypto
-4) fix bugs with missing slots on server
+4) handle Salt

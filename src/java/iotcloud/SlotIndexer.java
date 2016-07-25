@@ -1,5 +1,12 @@
 package iotcloud;
 
+/**
+ * Slot indexer allows slots in both the slot buffer and the new
+ * server response to looked up in a consistent fashion.
+ * @author Brian Demsky
+ * @version 1.0
+ */
+
 class SlotIndexer {
 	private Slot[] updates;
 	private SlotBuffer buffer;

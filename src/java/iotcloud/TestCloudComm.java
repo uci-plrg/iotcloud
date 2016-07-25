@@ -1,8 +1,13 @@
 package iotcloud;
 import java.io.*;
 import java.net.*;
-import java.util.Arrays;
-import javax.crypto.*;
+
+/**
+ * This class is a test driver to test the code w/o going through an
+ * actual web server.
+ * @author Brian Demsky <bdemsky@uci.edu>
+ * @version 1.0
+ */
 
 class TestCloudComm extends CloudComm {
 	SlotBuffer buffer;

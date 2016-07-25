@@ -1,5 +1,11 @@
 package iotcloud;
 
+/**
+ * Buffer that holds the live set of slots.
+ * @author Brian Demsky
+ * @version 1.0
+ */
+
 class SlotBuffer {
 	static final int DEFAULT_SIZE = 128;
 

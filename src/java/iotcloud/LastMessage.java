@@ -2,6 +2,13 @@ package iotcloud;
 
 import java.nio.ByteBuffer;
 
+/**
+ * This Entry records the last message sent by a given machine.
+ * @author Brian Demsky <bdemsky@uci.edu>
+ * @version 1.0
+ */
+
+
 class LastMessage extends Entry {
 	private long machineid;
 	private long seqnum;

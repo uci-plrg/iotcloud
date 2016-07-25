@@ -23,8 +23,10 @@ int main(void) {
 		cin.rdbuf(&cin_fcgi_streambuf);
 		cout.rdbuf(&cout_fcgi_streambuf);
 		cerr.rdbuf(&cerr_fcgi_streambuf);
+
 		IoTQuery * iotquery=new IoTQuery(&request);
 		iotquery->processQuery();
+
 		delete iotquery;
 	}
 

@@ -31,18 +31,31 @@ private:
 
 	FCGX_Request * request;
 	char *data;
+	/* Directory slot files are placed in. */
 	char *directory;
+	/* Full URI from Apache */
 	const char * uri;
+	/* Query portion of URI */
 	const char * query;
+	/* Type of request: GET or PUT */
 	const char * method;
+	/* Root directory for all accounts */
 	const char * iotcloudroot;
+	/* Expected length of data from client */
 	long long length;
+	/* Sequence number for oldest slot */
 	long long oldestentry;
+	/* Sequence number for newest slot */
 	long long newestentry;
+	/* Sequence number from request */
 	long long requestsequencenumber;
+	/* Size of queue */
 	int numqueueentries;
+	/* fd for queuestatus file */
 	int fd;
+	/* Is the request to get a slot? */
 	bool reqGetSlot;
+	/* Is the request to put a slot? */
 	bool reqPutSlot;
 };
 #endif
