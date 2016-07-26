@@ -8,3 +8,19 @@ node_modules/
 dist/
 bower_components
 test/bower_components
+
+
+# Joel Bandi says : Some tex dependencies i had to locally download ..please ignore this
+doc/README
+doc/algc.sty
+doc/algcompatible.sty
+doc/algmatlab.sty
+doc/algorithmicx.pdf
+doc/algorithmicx.sty
+doc/algorithmicx.tex
+doc/algpascal.sty
+doc/algpseudocode.sty
+doc/iotcloud.aux
+doc/iotcloud.log
+doc/iotcloud.pdf
+
