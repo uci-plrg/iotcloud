@@ -19,7 +19,7 @@ class Slot implements Liveness {
 	static final int HMAC_SIZE=32;
 
 	/** Sequence number of the slot. */
-	private long seqnum;
+	private long seqnum;//
 	/** HMAC of previous slot. */
 	private byte[] prevhmac;
 	/** HMAC of this slot. */

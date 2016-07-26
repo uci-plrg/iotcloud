@@ -3,3 +3,8 @@ build/
 compiled/
 *.o
 *~
+/src/js/iotjs/node_modules/
+node_modules/
+dist/
+bower_components
+test/bower_components
