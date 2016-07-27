@@ -26,8 +26,11 @@ private:
 	void decodeQuery();
 	void getSlot();
 	void putSlot();
+	void setSalt();
+	void getSalt();
 	void removeOldestSlot();
 	char * getSlotFileName(long long);
+	char * getSaltFileName();
 
 	FCGX_Request * request;
 	char *data;
@@ -57,5 +60,9 @@ private:
 	bool reqGetSlot;
 	/* Is the request to put a slot? */
 	bool reqPutSlot;
+	/* Is the request to set the salt? */
+	bool reqSetSalt;
+	/* Is the request to get the salt? */
+	bool reqGetSalt;
 };
 #endif

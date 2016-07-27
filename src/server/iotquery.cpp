@@ -32,7 +32,9 @@ IoTQuery::IoTQuery(FCGX_Request *request) :
 	numqueueentries(DEFAULT_SIZE),
 	fd(-1),
 	reqGetSlot(false),
-	reqPutSlot(false) {
+	reqPutSlot(false),
+	reqSetSalt(false),
+	reqGetSalt(false) {
 }
 
 IoTQuery::~IoTQuery() {
@@ -67,14 +69,17 @@ void IoTQuery::decodeQuery() {
 	char * str=new char[len+1];
 	memcpy(str, query, len+1);
 	char *tok_ptr=str;
-
+	
 	/* Parse commands */
 	char *command=strsep(&tok_ptr, "&");
 	if (strncmp(command, "req=putslot", 11) == 0)
 		reqPutSlot = true;
-
-	if (strncmp(command, "req=getslot", 11) == 0)
+	else if (strncmp(command, "req=getslot", 11) == 0)
 		reqGetSlot = true;
+	else if (strncmp(command, "req=setsalt", 11) == 0)
+		reqSetSalt = true;
+	else if (strncmp(command, "req=getsalt", 11) == 0)
+		reqGetSalt = true;
 
 	/* Load Sequence Number for request */
 	char *sequencenumber_str = strsep(&tok_ptr, "&");
@@ -201,6 +206,48 @@ void IoTQuery::getSlot() {
 }
 
 /**
+ * The method setSalt handles a setSalt request from the client.
+ */
+
+void IoTQuery::setSalt() {
+	/* Write the slot data we received to a SLOT file */
+	char *filename = getSaltFileName();
+	int saltfd = open(filename, O_CREAT|O_WRONLY, S_IRUSR| S_IWUSR);
+	doWrite(saltfd, data, length);
+	char response[0];
+	sendResponse(response, 0);
+	close(saltfd);
+	delete filename;
+}
+
+/**
+ * The method getSalt handles a setSalt request from the client.
+ */
+
+void IoTQuery::getSalt() {
+	/* Write the slot data we received to a SLOT file */
+	char *filename = getSaltFileName();
+	int filesize = 0;
+	struct stat st;
+	if (stat(filename, &st) == 0) {
+		filesize=st.st_size;
+	} else {
+		delete filename;
+		return;
+	}
+	int saltfd = open(filename, O_RDONLY);
+	int responsesize = filesize + sizeof(int);
+	char * response = new char[responsesize];
+	doRead(saltfd, response+ sizeof(int), filesize);
+	int n_filesize=htonl(filesize);
+	*((int*) response) = n_filesize;
+	sendResponse(response, responsesize);
+	close(saltfd);
+	delete filename;
+	delete response;
+}
+
+/**
  *	The method putSlot handles a putSlot request from the client
  */
 
@@ -258,7 +305,22 @@ char * IoTQuery::getSlotFileName(long long seqnum) {
 	         directory size*/
 
 	char * filename=new char[25+directorylen];
-	snprintf(filename, 24+directorylen+1, "%s/SLOT%lld", directory, seqnum);
+	snprintf(filename, 25+directorylen, "%s/SLOT%lld", directory, seqnum);
+	return filename;
+}
+
+/**
+ *	Computes the name for a salt file
+ */
+
+char * IoTQuery::getSaltFileName() {
+	int directorylen=strlen(directory);
+
+	/* Size is 4 characters for SALT string + 1 character for null
+	         termination + directory size*/
+
+	char * filename=new char[6+directorylen];
+	snprintf(filename, 6+directorylen, "%s/SALT", directory);
 	return filename;
 }
 
@@ -309,12 +371,16 @@ void IoTQuery::processQuery() {
 
 	/* Decode query. */
 	decodeQuery();
-
+	
 	/* Handle request. */
 	if (reqGetSlot)
 		getSlot();
 	else if (reqPutSlot)
 		putSlot();
+	else if (reqSetSalt)
+		setSalt();
+	else if (reqGetSalt)
+		getSalt();
 	else {
 		cerr << "No recognized request" << endl;
 		return;

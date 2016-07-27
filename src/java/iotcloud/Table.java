@@ -62,6 +62,7 @@ final public class Table {
 	}
 
 	public void initTable() {
+		cloud.setSalt();//Set the salt
 		Slot s=new Slot(1, localmachineid);
 		TableStatus status=new TableStatus(s, numslots);
 		s.addEntry(status);

@@ -1,2 +1,1 @@
-1) add crypto
-2) handle Salt
+1) add better resizing support...gets stuck when it is full now...
