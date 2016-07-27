@@ -42,8 +42,8 @@ class SlotBuffer {
 				index = 0;
 		}
 		array = newarray;
-		tail = currsize;
-		head = 0;
+		tail = 0;
+		head = currsize;
 	}
 
 	private void incrementHead() {

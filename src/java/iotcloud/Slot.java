@@ -149,14 +149,16 @@ class Slot implements Liveness {
 	 * itself.
 	 */
 
-	Vector<Entry> getLiveEntries() {
+	Vector<Entry> getLiveEntries(boolean resize) {
 		Vector<Entry> liveEntries=new Vector<Entry>();
 		for(Entry entry: entries) {
-			if (entry.isLive())
-				liveEntries.add(entry);
+			if (entry.isLive()) {
+				if (!resize || entry.getType() != Entry.TypeTableStatus)
+					liveEntries.add(entry);
+			}
 		}
 			
-		if (seqnumlive)
+		if (seqnumlive && !resize)
 			liveEntries.add(new LastMessage(this, machineid, seqnum));
 
 		return liveEntries;
