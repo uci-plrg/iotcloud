@@ -115,7 +115,6 @@ final public class Table {
 		Slot s=new Slot(this, sequencenumber+1, localmachineid, buffer.getSlot(sequencenumber).getHMAC());
 		int newsize = 0;
 		if (liveslotcount > resizethreshold) {
-			System.out.print("A");
 			resize=true;
 			newsize = (int) (numslots * RESIZE_MULTIPLE);
 		}
