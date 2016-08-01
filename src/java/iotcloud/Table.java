@@ -128,6 +128,10 @@ final public class Table {
 		}
 
 		if (!rejectedmessagelist.isEmpty()) {
+			/* TODO: We should avoid generating a rejected message entry if
+			 * there is already a sufficient entry in the queue (e.g.,
+			 * equalsto value of true and same sequence number).  */
+
 			long old_seqn=rejectedmessagelist.firstElement();
 			if (rejectedmessagelist.size() > REJECTED_THRESHOLD) {
 				long new_seqn=rejectedmessagelist.lastElement();
