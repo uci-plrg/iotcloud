@@ -29,7 +29,7 @@ abstract class Entry implements Liveness {
 	 * byte tells the type of entry.
 	 */
 
-	slottatic Entry decode(Slot slot, ByteBuffer bb) {
+	static Entry decode(Slot slot, ByteBuffer bb) {
 		byte type=bb.get();
 		switch(type) {
 		case TypeKeyValue:
