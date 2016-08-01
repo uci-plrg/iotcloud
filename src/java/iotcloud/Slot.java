@@ -52,13 +52,9 @@ class Slot implements Liveness {
 		this(_table, _seqnum, _machineid, _prevhmac, null);
 	}
 
-<<<<<<< HEAD
-	Slot(long _seqnum, long _machineid) {
-		this(_seqnum, _machineid, new byte[ HMAC_SIZE], null);
-=======
+
 	Slot(Table _table, long _seqnum, long _machineid) {
 		this(_table, _seqnum, _machineid, new byte[HMAC_SIZE], null);
->>>>>>> f80cc30f294899f47cef3507334f8ca357862e5e
 	}
 
 	byte[] getHMAC() {

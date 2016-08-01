@@ -60,7 +60,7 @@ var forge = require('node-forge');
         var decryptedData = JSON.parse(bytes.toString(crypto.enc.Utf8));
         // console.log(decryptedData);
 
-        var e = crypto.HmacMD5("Mess", "Secret Passphrase");
+        var e = crypto.HmacMD5("Message", "Secret Passphrase");
         console.log(typeof e.toString());
     }
 }())
