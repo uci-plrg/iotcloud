@@ -6,6 +6,7 @@
 \usepackage{graphicx}
 \usepackage{mathrsfs}
 \usepackage{algpseudocode}% http://ctan.org/pkg/algorithmicx
+\usepackage[all]{xy}
 \newtheorem{theorem}{Theorem}
 \newtheorem{prop}{Proposition}
 \newtheorem{lem}{Lemma}
@@ -684,6 +685,14 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \begin{lem} 
 
 \end{lem}
+
+\begin{figure}[h]
+  \centering
+      \xymatrix{
+\dots \ar[r] & q \ar[dr]_{J} \ar[r]^{K} & S_1 \ar[r] & S_2 \ar[rr] & & \dots \ar[r] & S_n = u \\
+& & R_1 \ar[r] & R_2 \ar[r] & \dots \ar[r] & R_m = t}
+\caption{By Lemma 2, receiving $t$ before $u$ is impossible.}
+\end{figure}
 
 \begin{lem} If two packets $t$ and $u$, with $i(t) \le i(u)$, are received without errors by a client $C$, then $t$ is in the path of $u$. \end{lem}
 \begin{proof}
