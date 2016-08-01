@@ -2,8 +2,13 @@
 \newcommand{\tuple}[1]{\ensuremath \langle #1 \rangle}
 \usepackage{color}
 \usepackage{amsthm}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{mathrsfs}
 \usepackage{algpseudocode}% http://ctan.org/pkg/algorithmicx
 \newtheorem{theorem}{Theorem}
+\newtheorem{prop}{Proposition}
+\newtheorem{lem}{Lemma}
 \newtheorem{defn}{Definition}
 \newcommand{\note}[1]{{\color{red} \bf [[#1]]}}
 \newcommand{\push}[1][1]{\hskip\dimexpr #1\algorithmicindent\relax}
@@ -681,119 +686,64 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
   things are partitioned into functions, adding useful comments,...}
 
 
-\subsection{Formal Guarantees}
+\subsection{Definitions for Formal Guarantees}
 
-\textit{To be completed ...}
-
-\begin{defn}[System Execution]
-Let \\
-\begin{center}
-$Q = \{slot_{sn_1}, slot_{sn_2}, \dots, Slot_{sn_n}\}$, \\
-$SN = \{sn_1, sn_2, \dots, sn_n\}$ \\
-\end{center}
-denote a queue $Q$ of $n$ slots, with each slot entry being denoted by a
-valid sequence number $sn_i \in SN$. $Q$ represents a total order of all 
-slot updates from all corresponding machines.
-%\textit{Formalize a system execution as a sequence of slot updates...
-%There is a total order of all slot updates.}
-\end{defn}
-
-\begin{defn}[Transitive Closure]
-A transitive closure $\tau : \tau = \epsilon_{update(slot_i)} R $
-$\epsilon_{receive(slot_i)}$ is a relation from slot update event
-$\epsilon$ to a slot receive event $\epsilon$ for $slot_i$.
-%Define transitive closure relation for slot updates...  There is an
-%edge from a slot update to a slot receive event if the receive event
-%reads from the update event.
-\end{defn}
-
-\begin{defn}[Suborder]
-Let \\
-\begin{center}
-$q = \{slot_{i}, slot_{i+1}, \dots, slot_{j}\}, 
-sn_1 \leq i \leq j \leq sn_n \Longrightarrow q \subseteq Q$
-\end{center}
-denote a suborder of the total order. Set q is a sequence of contiguous
-slot updates that is a subset of a total order of all slot updates in Q.
-%Define suborder of total order.  It is a sequence of contiguous slots
-%updates (as observed by a given device).
-\end{defn}
-
-\begin{defn}[Prefix of a suborder]
-Given a suborder \\ 
-\begin{center}
-$q' = \{slot_{i}, slot_{i+1}, \dots, slot_{j}, \dots\}, 
-sn_1 \leq i \leq j \leq sn_n \Longrightarrow 
-q' \subseteq Q$
-\end{center}
-with $slot_{j}$ as a slot update in $q'$, the prefix of $q'$ is a sequence 
-of all slot updates $\{slot_{i}, slot_{i+1}, \dots, slot_{j-1}\} \cup
-slot_{j}$.
-%Given a sub order $o=u_{i},u_{i+1},...,u_j, u_{j+i},..., u', ...$ and
-%a slot update $u'$ in $o$, the prefix of $o$ is a sequence of all
-%updates that occur before $u'$ and $u'$.
-\end{defn}
-
-\begin{defn}[Consistency between a suborder and a total order]
-A suborder $q'$ is consistent with a total order $T$ of $Q$, if all
-updates in $q'$ appear in $T$ and they appear in the same order, as 
-the following:
-\begin{center}
-$q' = \{slot_{i}, slot_{i+1}, \dots, slot_{j}\},$
-$T = \{slot_{sn_1}, \dots, slot_{i}, slot_{i+1}, \dots, slot_{j}, \dots,
-slot_{sn_n}\},$ \\ $sn_1 \leq i \leq j \leq sn_n \Longrightarrow
-q' \subseteq T$
-\end{center}
-%A suborder $o$ is consistent with a total order $t$, if all updates in $o$ %appear in $t$ and they appear in the same order.
-\end{defn}
-
-\begin{defn}[Consistency between suborders]
-Two suborders U and V are consistent if there exist a total order T 
-such that both U and V are suborders of T.
-\begin{center}
-$U = \{slot_{i}, slot_{i+1}, \dots, slot_{j}\},$ \\
-$V = \{slot_{k}, slot_{k+1}, \dots, slot_{l}\},$ \\
-$sn_1 \leq i \leq j \leq k \leq l \leq sn_n,$ \\
-$U \subset T \land V \subset T$ \\
-$T = \{slot_{sn_1}, \dots, slot_{i}, slot_{i+1}, \dots, slot_{j}, $\\
-$\dots, slot_{k}, slot_{k+1}, \dots, slot_{l}, \dots, slot_{sn_n}\}$
-\end{center}
-%Define notion of consistency between suborders...  Two suborders U,V
-%are consistent if there exist a total order T such that both U and V
-%are suborders of T.
-\end{defn}
-
-\begin{defn}[Error-free execution]
-An error-free execution, for which the client does not flag any errors
-is defined by the following criteria:
 \begin{enumerate}
-\item Item 1
-\item Item 2
+\item Equality: Two messages $t$ and $u$ are equal if their sequence numbers, senders, and contents are exactly the same.
+\item Message: A message $t$, is the tuple $t = (i(t), s(t), contents(t))$ containing the sequence number, machine ID of the sender, and contents of $t$ respectively.
+\item Parent: A parent of a message $t$ is the message $A(t)$, unique by the correctness of HMACs, such that $HMAC_C(t) = HMAC_P(A(t))$.
+\item Chain: A chain of messages with length $n \ge 1$ is a message sequence $(t_i, t_{i+1}, ..., t_{i+n-1})$ such that for every index $i < k \le i+n-1$, $t_k$ has sequence number $k$ and is the parent of $t_{k-1}$. Note that no two entries in a chain can have the same sequence number.\note{This definition is never used, instead you refer to paths..}
+\item Partial message sequence: A partial message sequence is a sequence of messages, no two with the same sequence number, that can be divided into disjoint chains.
+\item Total message sequence: A total message sequence $T$ with length $n$ is a chain of messages that starts at $i = 1$. The path of a message $t$ is the total message sequence whose last message is $t$.
+\item Consistency: A partial message sequence $P$ is consistent with a total message sequence $T$ of length $n$ if for every message $p \in P$ with $i(p) < n$, $T_{i(p)} = p$. This implies that $\{p \in P | i(p) \le n\}$ is a subsequence of T.
+\item Transitive closure set at index $i$: A set $\mathscr{S}$ of clients comprising a connected component of an undirected graph, where two clients are connected by an edge if they both received the same message $t$ with index $i(t) > i$.\note{Confusing to reuse i}
+
 \end{enumerate}
-%not flag any errors...
-%Define error-free execution --- execution for which the client does
-%not flag any errors...
-\end{defn}
 
-\begin{theorem} Error-free execution of algorithm ensures that the suborder
-for node n is consistent with the prefix suborder for all other nodes
-that are in the transitive closure.
-\end{theorem}
+\subsection{Formal Guarantee}
+
+\begin{prop} Every client $J$ who sends a message $t$ has $A(t)$ as its latest stored message, and $i(t) = i(A(t)) + 1$. \end{prop}
+\begin{proof} True by definition, because $J$ sets $HMAC_P(t) = HMAC_C(A(t))$ and $i(t) = i(A(t)) + 1$ when a message is sent. \end{proof}
+
+\begin{prop} If a rejected message entry is added to the RML at index $i$, the message will remain in the RML until every client has seen it. \end{prop}
+\begin{proof} Every RML entry $e$ remains in the queue until it reaches the tail, and is refreshed by the next sender $J$ at that time if $min(MS) > i(e)$; that is, until every client has sent a message with sequence number greater than $i(e)$. Because every client who sends a message with index $i$ has the state of the queue at $i - 1$, this client will have seen the message at $i(e)$. \end{proof}
+
+\begin{lem} If two packets $t$ and $u$, with $i(t) \le i(u)$, are received without errors by a client $C$, then $t$ is in the path of $u$. \note{path never defined}\end{lem}
 \begin{proof}
-\textit{TODO}
-\end{proof}
+Assume that $t$ is not in the path of $u$. Take $u$ to be the packet of smallest index for which this occurs, and $t$ be the packet with largest index for this $u$. We will prove that an error occurs upon receipt of $u$.
 
-\begin{defn}[State of Data Structure]
-Define in terms of playing all updates sequentially onto local data
-structure.
-\end{defn}
+Let $R_1$ be the earliest member of the path of $t$ that is not in the path of $u$, and $q$ be its parent. $q$, the last common ancestor of $t$ and $u$, must exist, since all clients and the server were initialized with the same state. Let $S_1$ be the successor of $q$ that is in the path of $u$; we know $S_1 \neq R_1$. Let $R = (R_1, R_2, \dots, R_m = t)$ be the distinct portion of the path of $t$, and similarly let $S$ be the distinct portion of the path of $S_n = u$.
+
+Let $J = s(R_1)$, and $K = s(S_1)$. Because no client can send two messages with the same index, and $i(R_1) = i(S_1) = i(q) + 1$, we know that $J \neq K$.
+
+There are two cases:
+
+\begin{itemize}
+\item Case 1: $J$ did not send a message in $S$. Then $v_J(t) > v_J(q) = v_J(u)$. $C$ will throw an error, because the latest index of $J$ changes in the opposite direction of the sequence number: $v_J(u) < v_J(t)$ but $i(u) > i(t)$.\note{Need more contet as to why C would throw an error...You are assuming that it reads two disjoint windows...one with u and the other with t...other case is that they are contiguous, in which case the hashes can't match...}
+\item Case 2: $J$ sent at least one message in $S$. Call the first one $p$. We know that $i(p) > i(S_1)$, since $J \neq K$. $R_1$ must be sent either before or after $p$.
+\begin{itemize}
+\item Case 2.1: Client $J$ sends $p$, and then $R_1$. When $p$ was sent, whether it was accepted or rejected, $i(J, p) \geq i(p)$. Since $i(p) > i(S_1)$, $i(J, p) > q$. So $i(q) < i(J, p)$, which would cause $J$ to fail to send $R_1$, a contradiction.\note{Never defined i(J,p).  don't you mean i(q)+1 instead of q?}
+\item Case 2.2: Client $J$ sends $R_1$, and then $p$. Let $X = (R_1, \dots )$ be the list of messages $J$ sends starting before $R_1$ and ending before $p$.
+\begin{itemize}
+\item Case 2.2.1: Some message in $X$ was accepted. In this case, before sending $p$, $J$'s value for its own latest index would be strictly greater than $v_J(q)$. ($J$ could not have sent a message with index less than $i(q)$ after receiving $q$). When preparing to send $p$, $J$ would have received its own latest index as at most $v_J(q)$. $J$ throws an error before sending $p$, because its own latest index decreases.
+\item Case 2.2.2: All messages in $X$ were rejected. Client $J$ will always add the latest rejected message to the rejected-message list in the next update; so for every $i$, $1 \leq i < |X|$, the $i$th element of $X$ will be recorded in the RML of all further elements of $X$; and every element of $X$ will be recorded in $RML(p)$. Since every rejected message in $RML(p)$ will be in $RML(C, u)$, and $u$ is the first message that $C$ sees which does not have $t$ in its path, $R_1$ will be recorded in $RML(C, p)$. When $C$ receives $u$, $C$ will throw an error from the match $(J, iq+1)$ in $RML(C, p)$.\note{Missing case...what if C switches branches before J? It will see a version rollback...Also need more context...disjoint reads...etc...}
+\end{itemize}
+\end{itemize}
+\end{itemize}
+\end{proof}
 
 \begin{theorem}
-Algorithm gives consistent view of data structure.
-\end{theorem}
+Suppose that there is a transitive closure set $\mathscr{S}$ of clients, at index $n$. Then there is some total message sequence $T$ of length $n$ such that every client $C$ in $\mathscr{S}$ sees a partial sequence $P_C$ consistent with $T$. \end{theorem}
+
 \begin{proof}
-\textit{TODO}
+The definition of consistency of $P_C$ with $T$ is that every message $p \in P_C$ with index $i(p) \le n$ is equal to the message in that slot in $T$. Let $C_1$ be some client in the transitive closure set, with partial message sequence $P_{C_1}$, and let $u$ be some message with $i(u) > i$ that $C_1$ shares with another client. Then let $T$ be the portion of the path of $u$ ending at index $i$ and $t$ be the message at that index. Clearly, by Lemma 1, $P_{C_1}$ is consistent with $T$, and furthermore. \note{typo in previous sentence?} We will show that, for every other client $D$ with partial sequence $P_D$, $P_D$ has some message whose path includes $t$. Because $D$ is in the transitive closure, there is a sequence of edges from $C_1$ to $D$. Call this $\mathscr{C} = (C_1, C_2, ..., D)$. I will prove by induction that $D$ has a message whose path includes $t$.
+
+For the base case, $P_{C_1}$ includes $u$, whose path includes $t$. For the inductive step, suppose $P_{C_k}$ has an message $w$ with a path that includes $t$, and shares message $x$ with $P_{C_{k+1}}$ such that $i(x) > i$. If $i(w) = i(x)$, then $w = x$. If $i(w) < i(x)$, then, by Lemma 1, $w$ is in the path of $x$. If $i(w) > i(x)$, $x$ is in the path of $w$; note again that its index is greater than $i$. In any case, $t$ is in the path of $u_k+1$.
+
+Let $w$ the message of $D$ whose path includes $t$. By Lemma 1, every message in $P_D$ with index smaller than $i(w)$ is in the path of $w$. Since $t$ is in the path of $w$, every message in $P_D$ with smaller index than $i(t)$ is in $T$. Therefore, $P_D$ is consistent with $T$.
 \end{proof}
+
+\note{General comments...some diagrams could help...theorem 1 is pretty hard to follow...}
 
 \subsection{Future Work}
 \paragraph{Support Messages}
