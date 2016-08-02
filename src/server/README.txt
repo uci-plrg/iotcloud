@@ -1,5 +1,5 @@
 1) Requires apache2
-2) Requires fastcgi (libapache2-mod-fastcfi)
+2) Requires fastcgi (libapache2-mod-fastcgi and libfcgi-dev)
 
 Setup on ubuntu
 1) Install modules
