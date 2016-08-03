@@ -15,14 +15,14 @@ class LastMessage extends Entry{
 		if(!(slot instanceof Slot && bb instanceof ByteBuffer)){
 			throw new Error('Problem with the Arguments');
 		}
-		var machineid = bb.readByte();
-		var seqnum = bb.readByte();
+		var machineid = bb.readInt64();
+		var seqnum = bb.readInt64();
 		return new LastMessage(slot,machineid,seqnum);
 	}
 	encode(bb){
 		bb.writeByte(Entry.TypeLastMessage);
-		bb.writeByte(this.machineid);
-		bb.writeByte(this.seqnum);
+		bb.writeInt64(this.machineid);
+		bb.writeInt64(this.seqnum);
 	}
 	getSize(){
 		return 2*(1+1);
