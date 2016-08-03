@@ -7,8 +7,8 @@ Getting Started
 --------------------------------------
 
 - Install dependencies: `npm install`
-- Run `bower install` to install frontend dependencies
-- Run `gulp` to build your library
+- Run `npm test` to build your library
+- Final src file in build directory.
 
 Usage
 --------------------------------------
