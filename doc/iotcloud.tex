@@ -199,7 +199,6 @@ $hmac_c$ is the HMAC value of the current slot \\
 $Dat_s = \tuple{s,id,hmac_p,DE,hmac_c}$ \\
 $sv_s = \tuple{s, E(Dat_s)} = 
 \tuple{s, E(\tuple{s,id,hmac_p,DE,hmac_c})}$ \\ \\
-
 \textbf{States} \\
 \textit{$id_{self}$ = machine Id of this client} \\
 \textit{$max_g$ = maximum number of slots (initially $max_g > 0$)} \\
@@ -209,14 +208,15 @@ $sv_s = \tuple{s, E(Dat_s)} =
 \textit{DT = set of $\tuple{k,v}$ on client} \\
 \textit{MS = associative array of $\tuple{id, s_{last}}$ of all clients on client 
 (initially empty)} \\
-\textit{$LV$ = live set of $de$ entries on client, contains 
-	$\tuple{de,s}$ entries} \\
+\textit{$LV$ = live set of $kv$ entries on client, contains 
+	$\tuple{kv,s}$ entries} \\
+\textit{$SS_{live}$ = live set of $ss$ entries on client} \\
+\textit{$CR_{live}$ = live set of $cr$ entries on client} \\
 \textit{$MS_g$ = set MS to save all $\tuple{id, s_{last}}$ pairs while
 traversing DT after a request to server (initially empty)} \\
 \textit{SK = Secret Key} \\
 \textit{$SM$ = associative array of $\tuple{s, id}$ of all slots in a previous read
 (initially empty)} \\ \\
-
 \textbf{Helper Functions} \\
 $MaxSlot(SL_s)= \tuple{s, sv}$ \textit{such that} $\tuple{s, sv}
 \in SL_s \wedge \forall \tuple{s_s, sv_s} \in SL_s, s \geq s_s$ \\
@@ -233,12 +233,16 @@ $GetMacId(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=id$ \\
 $GetPrevHmac(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=hmac_p$ \\
 $GetCurrHmac(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=hmac_c$ \\
 $GetDatEnt(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=DE$ \\
+$GetLiveSS(SS_{live},ss_s)= ss$ \textit{such that} $ss \in SS_{live} 
+\wedge \forall ss_s \in SS_{live}, ss = ss_s$ \\
+$GetLiveCR(CR_{live},cr_s)= cr$ \textit{such that} $cr \in CR_{live} 
+\wedge \forall cr_s \in CR_{live}, cr = cr_s$ \\
 $GetLivEntLastS(LV_s,de_s)= s$ \textit{such that} $\tuple{de, s} \in LV_s 
 \wedge \forall \tuple{de_s, s_s} \in LV_s, de_s = de$ \\
-$GetKV($key-value data entry$)=\tuple{k_s,v_s}$ \\
-$GetSS($slot-sequence data entry$)=\tuple{id,s_{last}}$ \\
+$GetKV($key-value data entry$)=\tuple{k_s,v_s} = kv_s$ \\
+$GetSS($slot-sequence data entry$)=\tuple{id_s,s_{s_{last}}} = ss_s$ \\
 $GetQS($queue-state data entry$)=qs_s$ \\
-$GetCR($collision-resolution data entry$)=\tuple{s_s,id_s}$ \\
+$GetCR($collision-resolution data entry$)=\tuple{s_s,id_s} = cr_s$ \\
 $GetS(\tuple{s, id})=s$ \\
 $GetId(\tuple{s, id})=id$ \\
 $GetKey(\tuple{k, v})=k$ \\
@@ -329,32 +333,50 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{UpdateSSLivEnt}{$LV_s,MS_s,de_s$}
-\State $s_t \gets GetLivEntLastS(LV_s,de_s)$
-\If{$s_t = \emptyset$}
-	\State $LV_s \gets LV_s \cup \{\tuple{de_s,s_s}\}$\Comment{First occurrence}
+\Function{AddSSLivEnt}{$SS_{s_{live}},de_s$}
+\State $ss_s \gets GetSS(de_s)$
+\State $ss_t \gets GetLiveSS(SS_{s_{live}},ss_s)$
+\If{$ss_t = \emptyset$}
+	\State $SS_{s_{live}} \gets SS_{s_{live}} \cup \{ss_s\}$\Comment{First occurrence}
 \EndIf
-\State $\tuple{id_s,s_{s_{last}}} \gets GetSS(de_s)$
-\State $s_t \gets MS_s[id_s]$
-\If{$s_t > s_{s_{last}}$}\Comment{Remove if dead}
-	\State $LV_s \gets LV_s - \{\tuple{de_s,s_{s_{last}}}\}$	
-\EndIf
-\State \Return{$LV_s$}
+\State \Return{$SS_{s_{live}}$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{UpdateCRLivEnt}{$LV_s,MS_s,de_s$}
-\State $s_t \gets GetLivEntLastS(LV_s,de_s)$
-\If{$s_t = \emptyset$}
-	\State $LV_s \gets LV_s \cup \{\tuple{de_s,s_s}\}$\Comment{First occurrence}
+\Function{AddCRLivEnt}{$CR_{s_{live}},de_s$}
+\State $cr_s \gets GetCR(de_s)$
+\State $cr_t \gets GetLiveCR(CR_{s_{live}},cr_s)$
+\If{$cr_t = \emptyset$}
+	\State $CR_{s_{live}} \gets CR_{s_{live}} \cup \{cr_s\}$\Comment{First occurrence}
 \EndIf
-\State $\tuple{s_s,id_s} \gets GetCR(de_s)$
-\State $s_t \gets MinLastSeqN(MS_s)$
-\If{$s_t > s_s$}\Comment{Remove if dead}
-	\State $LV_s \gets LV_s - \{\tuple{de_s,s_s}\}$	
-\EndIf
-\State \Return{$LV_s$}
+\State \Return{$CR_{s_{live}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{UpdateSSLivEnt}{$SS_{s_{live}},MS_s$}
+\State $s_{s_{min}} \gets MinLastSeqN(MS_s)$
+\ForAll{$ss_s \in SS_{s_{live}}$}
+	\State $\tuple{id_s,s_{s_{last}}} \gets GetSS(ss_s)$
+	\If{$s_{s_{min}} > s_{s_{last}}$}\Comment{Remove if dead}
+		\State $SS_{s_{live}} \gets SS_{s_{live}} - \{\tuple{id_s,s_{s_{last}}}\}$	
+	\EndIf
+\EndFor
+\State \Return{$SS_{s_{live}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{UpdateCRLivEnt}{$CR_{s_{live}},MS_s$}
+\State $s_{s_{min}} \gets MinLastSeqN(MS_s)$
+\ForAll{$cr_s \in CR_{s_{live}}$}
+	\State $\tuple{s_s,id_s} \gets GetCR(cr_s)$
+	\If{$s_{s_{min}} > s_s$}\Comment{Remove if dead}
+		\State $SS_{s_{live}} \gets SS_{s_{live}} - \{\tuple{s_s,id_s}\}$	
+	\EndIf
+\EndFor
+\State \Return{$CR_{s_{live}}$}
 \EndFunction
 \end{algorithmic}
 
@@ -464,7 +486,7 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 		\ForAll{$de_{g_{ss}} \in DE_{g_{ss}}$}
 			\State $\tuple{id_d,s_{d_{last}}} \gets GetSS(de_{g_{ss}})$
 			\State $MS_g \gets \Call{UpdateLastSeqN}{id_d,s_{d_{last}},MS_g}$
-			\State $LV \gets \Call{UpdateSSLivEnt}{LV,MS,de_{g_{ss}}}$
+			\State $SS_{live} \gets \Call{AddSSLivEnt}{SS_{live},de_{g_{ss}}}$
 		\EndFor
 	\EndIf
 	\State $DE_{g_{cr}} \gets \Call{GetColRes}{DE_g}$\Comment{Handle cr}
@@ -472,7 +494,7 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 		\ForAll{$de_{g_{cr}} \in DE_{g_{cr}}$}
 			\State $\tuple{s_e,id_e} \gets GetCR(de_{g_{cr}})$
 			\State $\Call{CheckCollision}{MS,SM,\tuple{s_e,id_e}}$
-			\State $LV \gets \Call{UpdateCRLivEnt}{LV,MS,de_{g_{cr}}}$
+			\State $CR_{live} \gets \Call{AddCRLivEnt}{SS_{live},de_{g_{cr}}}$
 		\EndFor
 	\EndIf
 	\State $sl_{last} \gets \Call{StoreLastSlot}{MS,sl_{last},s_g,sv_g,id_g}$
@@ -485,6 +507,8 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 	\State \Call{Error}{'Actual queue size exceeds $max_g$'}
 \EndIf
 \State $\Call{CheckLastSeqN}{MS_g,MS}$
+\State $\Call{UpdateSSLivEnt}{SS_{live},MS}$
+\State $\Call{UpdateCRLivEnt}{CR_{live},MS}$
 \EndProcedure
 \end{algorithmic}
 
@@ -522,6 +546,10 @@ $sv_s = \tuple{s, E(Dat_s)} =
 collision in reinserting the last slot (sent in the following slot)} \\
 \textit{$ck_p$ = counter of $kv \in KV$ for putting pairs (initially 0)} \\
 \textit{$ck_g$ = counter of $kv \in KV$ for getting pairs (initially 0)} \\
+\textit{$cs_p$ = counter of $ss \in SS$ for putting pairs (initially 0)} \\
+\textit{$cs_g$ = counter of $ss \in SS$ for getting pairs (initially 0)} \\
+\textit{$cc_p$ = counter of $cr \in CR$ for putting pairs (initially 0)} \\
+\textit{$cc_g$ = counter of $cr \in CR$ for getting pairs (initially 0)} \\
 \textit{$hmac_{c_p}$ = the HMAC value of the current slot} \\
 \textit{$hmac_{p_p}$ = the HMAC value of the previous slot 
 ($hmac_{p_p} = \emptyset$ for the first slot)} \\
@@ -532,24 +560,16 @@ collision in reinserting the last slot (sent in the following slot)} \\
 \textit{$m'_p$ = offset added to $max$ for resize} \\
 \textit{$reinsert_{qs}$ = boolean to decide $qs$($max_g$) reinsertion} \\
 \textit{$KV$ = set of $\tuple{ck, \tuple{k,v}}$ of kv entries on client} \\
-%\textit{$LV_{kv}$ = live set of $kv$ entries on client, contains a few 
-%	$\tuple{kv,s_{last}}$ entries} \\
-%\textit{$LV_{ss}$ = live set of $ss$ entries on client, contains a few 
-%	$\tuple{ss,s_{last}}$ entries} \\
-%\textit{$LV_{cr}$ = live set of $cr$ entries on client, contains a few 
-%	$\tuple{cr,s_{last}}$ entries} \\
+\textit{$SS$ = set of $\tuple{cs, \tuple{id,s_{last}}}$ of ss entries on client} \\
+\textit{$CR$ = set of $\tuple{cc, \tuple{s_{col},id_{col}}}$ of cr entries on client} \\
 \textit{$SL_p$ = set of returned slots on client} \\
-\textit{SK = Secret Key} \\
-\textit{$CR$ = set of $cr$ entries on client} \\ \\
-\textit{$SS$ = set of $ss$ entries on client} \\ \\
+\textit{SK = Secret Key} \\ \\
 \textbf{Helper Functions} \\
 $CreateDat(s,id,hmac_p,DE,hmac_c)=Dat_s=\tuple{s,id,hmac_p,DE,hmac_c}$ \\
-$CreateCR(s,id)=\tuple{s,id}$ \\
-$CreateQS(max')=qs$ \\
-$CreateSS(id,s_{last})=\tuple{id,s_{last}}$ \\
+$CreateSS(id_s,s_{s_{last}})=\tuple{id_s,s_{s_{last}}} = ss_s$ \\
+$CreateQS(max'_s)=qs_s$ \\
+$CreateCR(s_s,id_s)=\tuple{s_s,id_s} = cr_s$ \\
 $Encrypt(Dat_s,SK_s)=sv_s$ \\
-$GetStatus(\tuple{status,SL})=status$ \\
-$GetSL(\tuple{status,SL})=SL$ \\
 $GetLastS(sl = \tuple{s,sv,id})=s$ \\
 $GetSV(sl = \tuple{s,sv,id})=sv$ \\
 $GetID(sl = \tuple{s,sv,id})=id$ \\
@@ -558,12 +578,6 @@ $GetColSeqN(SL_s,s_s)= \tuple{s, sv}$ \textit{such that} $\tuple{s, sv}
 $GetKVPair(KV_s,k_s)= \tuple{ck,\tuple{k, v}}$ \textit{such that} 
 $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \forall \tuple{ck_s,\tuple{k_s, v_s}} \in KV_s, k = k_s$ \\
-%$GetKVLastSeqN(LV_{kv},kv_s)= s_{last}$ \textit{such that} $\tuple{kv, s_{last}} \in LV_{kv} 
-%\wedge \forall \tuple{kv_s, s_{s_{last}}} \in LV_{kv}, s_{last} \geq s_{s_{last}}$ \\
-%$GetSSLastSeqN(LV_{ss},ss_s)= s_{last}$ \textit{such that} $\tuple{ss, s_{last}} \in LV_{ss} 
-%\wedge \forall \tuple{ss_s, s_{s_{last}}} \in LV_{ss}, s_{last} \geq s_{s_{last}}$ \\
-%$GetCRLastSeqN(LV_{cr},cr_s)= s_{last}$ \textit{such that} $\tuple{cr, s_{last}} \in LV_{cr} 
-%\wedge \forall \tuple{cr_s, s_{s_{last}}} \in LV_{cr}, s_{last} \geq s_{s_{last}}$ \\
 
 \begin{algorithmic}[1]
 \Function{PutKVPair}{$KV_s,\tuple{k_s,v_s}$}
@@ -605,12 +619,11 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{HandleCollision}{$SL_s$}
+\Function{HandleCollision}{$SL_s,s_s$}
 \State $\tuple{s_{col},sv_{col}} \gets GetColSeqN(SL_s,s_s)$
 \State $Dat_{col} \gets Decrypt(SK,sv_{col})$
 \State $id_{col} \gets GetMacId(Dat_{col})$
-\State $\tuple{s_{col},id_{col}} \gets CreateCR(s_{col},id_{col})$
-\State $cr_s \gets \tuple{s_{col},id_{col}}$
+\State $cr_s \gets CreateCR(s_{col},id_{col})$
 \State $\Call{ProcessSL}{SL_s}$
 \State \Return{$cr_s$}
 \EndFunction
@@ -628,17 +641,14 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 		\If{$de_s = kv$}
 			\State $\tuple{k_s,v_s} \gets GetKV(de_s)$
 			\State $KV \gets \Call{PutKVPair}{KV,\tuple{k_s,v_s}}$
-		\EndIf
-		\If{$de_s = ss$}
-			\State $ss_s \gets GetSS(de_s)$
-			\State $SS \gets SS \cup ss_s$
-		\EndIf
-		\If{$de_s = qs$}
+		\ElsIf{$de_s = ss$}
+			\State $\tuple{id_s,s_{s_{last}}} \gets GetSS(de_s)$
+			\State $SS \gets \Call{PutSSPair}{SS,\tuple{id_s,s_{s_{last}}}}$
+		\ElsIf{$de_s = cr$}
+			\State $\tuple{s_s,id_s} \gets GetCR(de_s)$
+			\State $CR \gets \Call{PutCRPair}{CR,\tuple{s_s,id_s}}$
+		\ElsIf{$de_s = qs$}
 			\State $reinsert_{qs} \gets true$
-		\EndIf
-		\If{$de_s = cr$}
-			\State $cr_s \gets GetCR(de_s)$
-			\State $CR \gets CR \cup cr_s$
 		\EndIf
 	\EndIf
 \EndFor
@@ -648,9 +658,21 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \begin{algorithmic}[1]
 \Function{CheckLiveness}{$s_s,de_s$}
 \State $live \gets true$
-\If{$de_s = kv \lor de_s = ss \lor de_s = cr$}
+\If{$de_s = kv$}
 	\State $s_l \gets GetLivEntLastS(LV,de_s)$
 	\If{$s_l = \emptyset \lor s_s < s_l$}
+		\State $live \gets false$
+	\EndIf
+\ElsIf{$de_s = ss$}
+	\State $ss_s \gets GetSS(de_s)$
+	\State $ss_l \gets GetLiveSS(SS_{live},ss_s)$
+	\If{$ss_l = \emptyset$}
+		\State $live \gets false$
+	\EndIf
+\ElsIf{$de_s = cr$}
+	\State $cr_s \gets GetCR(de_s)$
+	\State $cr_l \gets GetLiveCR(CR_{live},cr_s)$
+	\If{$cr_l = \emptyset$}
 		\State $live \gets false$
 	\EndIf
 \ElsIf{$de_s = qs$}
@@ -674,11 +696,27 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \EndFunction
 \end{algorithmic}
 
+%\begin{algorithmic}[1]
+%\Function{AddSlotSeq}{$DE_s,SS_s,cp_s$}\Comment{Insert a $ss$}
+%\State $DE_{ret} \gets DE_s \cup SS_s$
+%\State $cp_s \gets cp_s - |SS_s|$
+%\State \Return{$\tuple{DE_{ret},cp_s}$}
+%\EndFunction
+%\end{algorithmic}
+
 \begin{algorithmic}[1]
-\Function{AddSlotSeq}{$DE_s,SS_s,cp_s$}\Comment{Insert a $ss$}
-\State $DE_{ret} \gets DE_s \cup SS_s$
-\State $cp_s \gets cp_s - |SS_s|$
-\State \Return{$\tuple{DE_{ret},cp_s}$}
+\Function{PutSSPair}{$SS_s,\tuple{id_s,s_{s_{last}}}$}\Comment{Insert a set of $ss$ entries}
+\State $SS_s \gets SS_s \cup \{\tuple{cs_p, \tuple{id_s,s_{s_{last}}}}\}$
+\State $cs_p \gets cs_p + 1$
+\State \Return{$SS_s$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{PutCRPair}{$CR_s,\tuple{s_s,id_s}$}\Comment{Insert a set of $cr$ entries}
+\State $CR_s \gets CR_s \cup \{\tuple{cc_p, \tuple{s_s,id_s}}\}$
+\State $cc_p \gets cc_p + 1$
+\State \Return{$CR_s$}
 \EndFunction
 \end{algorithmic}
 
@@ -692,19 +730,19 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \EndFunction
 \end{algorithmic}
 
-\begin{algorithmic}[1]
-\Function{AddColRes}{$DE_s,CR_s,cp_s$}\Comment{Insert a $cr$}
-\State $DE_{ret} \gets \emptyset$
-\State $DE_{ret} \gets DE_s \cup CR_s$
-\State $cp_s \gets cp_s - |CR_s|$
-\State \Return{$\tuple{DE_{ret},cp_s}$}
-\EndFunction
-\end{algorithmic}
+%\begin{algorithmic}[1]
+%\Function{AddColRes}{$DE_s,CR_s,cp_s$}\Comment{Insert a $cr$}
+%\State $DE_{ret} \gets \emptyset$
+%\State $DE_{ret} \gets DE_s \cup CR_s$
+%\State $cp_s \gets cp_s - |CR_s|$
+%\State \Return{$\tuple{DE_{ret},cp_s}$}
+%\EndFunction
+%\end{algorithmic}
 
 \begin{algorithmic}[1]
 \Function{GetKVPairs}{$DE_s,KV_s,cp_s$}
 \State $DE_{ret} \gets \emptyset$
-\If{$|KV_s| \leq cp$}\Comment{$KV$ set can span multiple slots}
+\If{$|KV_s| \leq cp_s$}\Comment{$KV$ set can span multiple slots}
 	\State $DE_{ret} \gets DE_s \cup
     	\{\tuple{k_s,v_s} \mid \tuple{ck_s,\tuple{k_s,v_s}} \in KV_s\}$
 \Else
@@ -712,15 +750,47 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
     	\{\tuple{k_s,v_s} \mid \tuple{ck_s,\tuple{k_s,v_s}} \in KV_s,
 		ck_g \leq ck_s < ck_g + cp_s\}$
 \EndIf
-\State \Return{$DE_{ret}$}
+\State \Return{$\tuple{DE_{ret}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{GetSSPairs}{$DE_s,SS_s,cp_s$}
+\State $DE_{ret} \gets \emptyset$
+\If{$|SS_s| \leq cp_s$}\Comment{$SS$ set can span multiple slots}
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{id_s,s_{s_{last}}} \mid \tuple{cs_s,\tuple{id_s,s_{s_{last}}}} \in SS_s\}$
+\Else
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{id_s,s_{s_{last}}} \mid \tuple{cs_s,\tuple{id_s,s_{s_{last}}}} \in SS_s,
+		cs_g \leq cs_s < cs_g + cp_s\}$
+\EndIf
+\State $cp_s \gets cp_s - |SS_s|$
+\State \Return{$\tuple{DE_{ret},cp_s}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{GetCRPairs}{$DE_s,CR_s,cp_s$}
+\State $DE_{ret} \gets \emptyset$
+\If{$|CR_s| \leq cp_s$}\Comment{$CR$ set can span multiple slots}
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{s_s,id_s} \mid \tuple{cc_s,\tuple{s_s,id_s}} \in CR_s\}$
+\Else
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{s_s,id_s} \mid \tuple{cc_s,\tuple{s_s,id_s}} \in CR_s,
+		cc_g \leq cc_s < cc_g + cp_s\}$
+\EndIf
+\State $cp_s \gets cp_s - |CR_s|$
+\State \Return{$\tuple{DE_{ret},cp_s}$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
 \Procedure{PutDataEntries}{$th_p,m'_p$}
-\State $success \gets false$
+\State $success_p \gets false$
 \State $CR_p \gets \emptyset$
-\While{$\neg success$}
+\While{$\neg success_p$}
 	\State $DE_p \gets \emptyset$
 	\State $s_p \gets MaxLastSeqN(MS)$
 	\State $cp_p \gets cp$
@@ -733,53 +803,49 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 			\State $reinsert_{qs} \gets false$
 		\EndIf
 	\EndIf
-	\If{$SS \neq \emptyset$}\Comment{Reinsert $ss$ entries}
-		%\State $\tuple{DE_p,cp_p} \gets \Call{ReinsertSS}{DE_p,SS,cp_p}$
-		\State $\tuple{DE_p,cp_p} \gets \Call{AddSlotSeq}{DE_p,SS,cp_p}$
+	\If{$SS \neq \emptyset$}\Comment{Add $ss$ entries}
+		\State $\tuple{DE_p,cp_p} \gets \Call{GetSSPairs}{DE_p,SS,cp_p}$
 	\EndIf
 	\If{$CR \neq \emptyset$}\Comment{Add $cr$ entries}
-		\State $\tuple{DE_p,cp_p} \gets \Call{AddColRes}{DE_p,CR,cp_p}$
+		\State $\tuple{DE_p,cp_p} \gets \Call{GetCRPairs}{DE_p,CR,cp_p}$
 	\EndIf
-	%\State $need_p \gets \Call{CheckNeedSS}{MS,max_g}$
-	%\If{$need_p$}
-	%	\State $\tuple{DE_p,cp_p} \gets \Call{AddSlotSeq}{DE_p,sl_{last},cp_p}$\Comment{Add ss}
-	%\EndIf
-	\State $DE_p \gets \Call{GetKVPairs}{DE_p,KV,cp_p}$\Comment{Add kv pairs}
+	\State $\tuple{DE_p,cp_p} \gets \Call{GetKVPairs}{DE_p,KV,cp_p}$\Comment{Add $kv$ entries}
 	\State $hmac_{c_p} \gets Hmac(DE_p,SK)$
 	\State $Dat_p \gets CreateDat(s_p,id_{self},hmac_{p_p},DE_p,hmac_{c_p})$
 	\State $hmac_{p_p} \gets hmac_{c_p}$
 	\State $sv_p \gets Encrypt(Dat_p,SK)$
-	\State $\tuple{stat_p,SL_p} \gets \Call{PutSlot}{s_p,sv_p,max'_p}$
-	\State $success \gets stat_p$
-	\If{$\neg success$}
-		\State $cr_p \gets \Call{HandleCollision}{SL_p}$
-		\State $CR_p \gets CR_p \cup cr_p$
+	\State $\tuple{success_p,SL_p} \gets \Call{PutSlot}{s_p,sv_p,max'_p}$
+	\If{$\neg success_p$}
+		\State $cr_p \gets \Call{HandleCollision}{SL_p,s_p}$
+		\State $\tuple{s_{p_{col}},id_{p_{col}}} \gets GetCR(cr_p)$
+		\State $CR \gets \Call{PutCRPair}{CR,\tuple{s_{p_{col}},id_{p_{col}}}}$
 	\EndIf
 \EndWhile
-\If{$|DE_p| = cp$}\Comment{Check and advance $ck_g$}
-	\State $ck_g \gets ck_g + cp_s$\Comment{Middle of KV set}
-\Else
-	\State $ck_g \gets 0$\Comment{End of KV set}
+\If{$|DE_p| = cp$}\Comment{Middle of set}
+	\State $ck_g \gets ck_g + cp_s$
+	\State $cs_g \gets cs_g + |SS|$
+	\State $cc_g \gets cc_g + |CR|$
+\Else\Comment{End of set}
+	\State $ck_g \gets 0$
+	\State $cs_g \gets 0$
+	\State $cc_g \gets 0$
 \EndIf
 \State $MS \gets \Call{UpdateLastSeqN}{id_{self},s_p,MS}$
-\State $SS \gets \emptyset$
-\State $CR \gets CR_p$
 \State $need_p \gets \Call{CheckNeedSS}{MS,max_g}$
 \If{$need_p$}
+	\State $\Call{CheckLastSlot}{sl_{last}}$\Comment{Get ready to expunge first slot}
 	\State $ss_p \gets \Call{CreateSlotSeq}{sl_{last}}$
-	\State $SS \gets SS \cup ss_p$\Comment{Add ss}
-	\State $\Call{CheckLastSlot}{sl_{last}}$\Comment{SL on server is full}
+	\State $\tuple{id_p,s_{p_{last}}} \gets GetSS(ss_p)$
+	\State $SS \gets \Call{PutSSPair}{SS,\tuple{id_p,s_{p_{last}}}}$\Comment{Add ss}
 \EndIf
 \EndProcedure
 \end{algorithmic}
 
-\note{Lots of problems with PutDataEntries: (1) What happens if lose network connectivity after adding the key value pair, but before reinserting the last slot?  You probably need to create space first and then insert your data entry...  (2) What if reinsertlastslot kicks something else important out?  What if the server rejects our update because it is out of date?  At the very least, any putdataentries function w/o a loop is wrong!}
+%\note{Lots of problems with PutDataEntries: (1) What happens if lose network connectivity after adding the key value pair, but before reinserting the last slot?  You probably need to create space first and then insert your data entry...  (2) What if reinsertlastslot kicks something else important out?  What if the server rejects our update because it is out of date?  At the very least, any putdataentries function w/o a loop is wrong!}
 
-\note{General comments...  Work on structuring things to improve
-  readability...  This include names of functions/variables, how
-  things are partitioned into functions, adding useful comments,...}
+%\note{General comments...  Work on structuring things to improve readability...  This include names of functions/variables, how things are partitioned into functions, adding useful comments,...}
   
-\note{Also Missing liveness state definition in algorithm...}
+%\note{Also Missing liveness state definition in algorithm...}
 
 
 \subsection{Definitions for Formal Guarantees}
