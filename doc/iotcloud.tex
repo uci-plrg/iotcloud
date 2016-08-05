@@ -147,8 +147,8 @@ $MaxSlot(SL_s)= \tuple{s, sv} \mid \tuple{s, sv}
 \in SL_s \wedge \forall \tuple{s_s, sv_s} \in SL_s, s \geq s_s$ \\
 $MinSlot(SL_s)= \tuple{s, sv} \mid \tuple{s, sv} 
 \in SL_s \wedge \forall \tuple{s_s, sv_s} \in SL_s, s \leq s_s$ \\
-$SeqN(\tuple{s, sv})=s$ \\
-$SlotVal(\tuple{s, sv})=sv$ \\
+$SeqN(slot_s = \tuple{s, sv})=s$ \\
+$SlotVal(slot_s = \tuple{s, sv})=sv$ \\
 
 \begin{algorithmic}[1]
 \Function{GetSlot}{$s_g$}
@@ -162,7 +162,7 @@ $SlotVal(\tuple{s, sv})=sv$ \\
 \State $max \gets max'$
 \EndIf
 \State $\tuple{s_n,sv_n} \gets MaxSlot(SL)$\Comment{Last sv}
-\State $s_n \gets SeqN(\tuple{s_n,sv_n})$
+%\State $s_n \gets SeqN(\tuple{s_n,sv_n})$
 \If{$(s_p = s_n + 1)$}
 	\If{$n = max$}
     	\State $\tuple{s_m,sv_m} \gets MinSlot(SL)$\Comment{First sv}
@@ -199,7 +199,6 @@ $hmac_c$ is the HMAC value of the current slot \\
 $Dat_s = \tuple{s,id,hmac_p,DE,hmac_c}$ \\
 $sv_s = \tuple{s, E(Dat_s)} = 
 \tuple{s, E(\tuple{s,id,hmac_p,DE,hmac_c})}$ \\ \\
-
 \textbf{States} \\
 \textit{$id_{self}$ = machine Id of this client} \\
 \textit{$max_g$ = maximum number of slots (initially $max_g > 0$)} \\
@@ -209,12 +208,15 @@ $sv_s = \tuple{s, E(Dat_s)} =
 \textit{DT = set of $\tuple{k,v}$ on client} \\
 \textit{MS = associative array of $\tuple{id, s_{last}}$ of all clients on client 
 (initially empty)} \\
+\textit{$LV$ = live set of $kv$ entries on client, contains 
+	$\tuple{kv,s}$ entries} \\
+\textit{$SS_{live}$ = live set of $ss$ entries on client} \\
+\textit{$CR_{live}$ = live set of $cr$ entries on client} \\
 \textit{$MS_g$ = set MS to save all $\tuple{id, s_{last}}$ pairs while
 traversing DT after a request to server (initially empty)} \\
 \textit{SK = Secret Key} \\
 \textit{$SM$ = associative array of $\tuple{s, id}$ of all slots in a previous read
 (initially empty)} \\ \\
-
 \textbf{Helper Functions} \\
 $MaxSlot(SL_s)= \tuple{s, sv}$ \textit{such that} $\tuple{s, sv}
 \in SL_s \wedge \forall \tuple{s_s, sv_s} \in SL_s, s \geq s_s$ \\
@@ -225,20 +227,29 @@ $Slot(SL_s,s_s)= \tuple{s, sv}$ \textit{such that} $\tuple{s, sv}
 $SeqN(\tuple{s, sv})=s$ \\
 $SlotVal(\tuple{s, sv})=sv$ \\
 $CreateLastSL(s,sv,id)=\tuple{s,sv,id}=sl_{last}$ \\
+$CreateEntLV(kv_s,s_s)=\tuple{kv_s,s_s}$ \\
 $Decrypt(SK_s,sv_s)=Dat_s=\tuple{s,id,hmac_p,DE,hmac_c}$ \\
 $GetSeqN(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=s$ \\
 $GetMacId(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=id$ \\
 $GetPrevHmac(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=hmac_p$ \\
 $GetCurrHmac(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=hmac_c$ \\
 $GetDatEnt(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=DE$ \\
-$GetKV($key-value data entry$)=\tuple{k_s,v_s}$ \\
-$GetSS($slot-sequence data entry$)=\tuple{id,s_{last}}$ \\
+$GetLiveSS(SS_{live},ss_s)= ss$ \textit{such that} $ss \in SS_{live} 
+\wedge \forall ss_s \in SS_{live}, ss = ss_s$ \\
+$GetLiveCR(CR_{live},cr_s)= cr$ \textit{such that} $cr \in CR_{live} 
+\wedge \forall cr_s \in CR_{live}, cr = cr_s$ \\
+$GetLivEntLastS(LV_s,kv_s)= s$ \textit{such that} $\tuple{kv, s} \in LV_s 
+\wedge \forall \tuple{kv_s, s_s} \in LV_s, kv_s = kv$ \\
+$GetKV($key-value data entry$)=\tuple{k_s,v_s} = kv_s$ \\
+$GetSS($slot-sequence data entry$)=\tuple{id_s,s_{s_{last}}} = ss_s$ \\
 $GetQS($queue-state data entry$)=qs_s$ \\
-$GetCR($collision-resolution data entry$)=\tuple{s_s,id_s}$ \\
-$GetS(\tuple{s, id})=s$ \\
-$GetId(\tuple{s, id})=id$ \\
-$GetKey(\tuple{k, v})=k$ \\
-$GetVal(\tuple{k, v})=v$ \\
+$GetCR($collision-resolution data entry$)=\tuple{s_s,id_s} = cr_s$ \\
+$GetKey(kv = \tuple{k, v})=k$ \\
+$GetVal(kv = \tuple{k, v})=v$ \\
+$GetId(ss = \tuple{id, s_{last}})=id$ \\
+$GetSLast(ss = \tuple{id, s_{last}})=s_{last}$ \\
+$GetS(cr = \tuple{s, id})=s$ \\
+$GetId(cr = \tuple{s, id})=id$ \\
 $GetKeyVal(DT_s,k_s)= \tuple{k, v}$ \textit{such that} $\tuple{k, v} 
 \in DT_s \wedge \forall \tuple{k_s, v_s} \in DT_s, k = k_s$ \\
 $MaxLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s 
@@ -271,8 +282,7 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{GetQueSta}{$Dat_s$}
-\State $DE_s \gets GetDatEnt(DE_s)$
+\Function{GetQueSta}{$DE_s$}
 \State $de_{qs} \gets de_s$ \textit{such that} $de_s \in DE_s, 
 	de_s \in D \land de_s = qs$
 \If{$de_{qs} \neq \emptyset$}
@@ -285,40 +295,16 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{GetSlotSeq}{$Dat_s$}
-\State $DE_s \gets GetDatEnt(Dat_s)$
-\State $de_{ss} \gets de_s$ \textit{such that} $de_s \in DE_s, 
-	de_s \in D \land de_s = ss$
-\If{$de_{ss} \neq \emptyset$}
-	\State $\tuple{id_{ret},s_{last_{ret}}} \gets GetSS(de_{ss})$
-\Else
-	\State $\tuple{id_{ret},s_{last_{ret}}} \gets \emptyset$
-\EndIf
-\State \Return{$\tuple{id_{ret},s_{last_{ret}}}$}
+\Function{GetSlotSeq}{$DE_s$}
+\State $DE_{ss} \gets \{de_s | de_s \in DE_s, de_s = ss\}$
+\State \Return{$DE_{ss}$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{GetColRes}{$Dat_s$} %\Comment{At most 2 $cr$ entries in a slot}
-\State $DE_s \gets GetDatEnt(Dat_s)$
-\State $de_{cr} \gets de_s$ \textit{such that} $de_s \in DE_s, 
-	de_s \in D \land de_s = cr$
-\If{$de_{cr} \neq \emptyset$}
-	\State $\tuple{s_{ret},id_{ret}} \gets GetCR(de_{cr})$
-\Else
-	\State $\tuple{s_{ret},id_{ret}} 
-    	\gets \emptyset$
-\EndIf
-%\State $de_{r_{cr}} \gets de_s$ \textit{such that} $de_s \in DE_s, 
-%	de_s \in D \land de_s = cr \land de_s \neq de_{cr}$
-%\If{$de_{r_{cr}} \neq \emptyset$}
-%	\State $\tuple{s_{r_{ret}},id_{r_{ret}}} \gets GetCR(de_{r_{cr}})$
-%\Else
-%	\State $\tuple{s_{r_{ret}},id_{r_{ret}}} 
-%    	\gets \emptyset$
-%\EndIf
-%\State \Return{$\{\tuple{s_{ret},id_{ret}},\tuple{s_{r_{ret}},id_{r_{ret}}}\}$}
-\State \Return{$\{\tuple{s_{ret},id_{ret}}\}$}
+\Function{GetColRes}{$DE_s$}
+\State $DE_{cr} \gets \{de_s | de_s \in DE_s, de_s = cr\}$
+\State \Return{$DE_{cr}$}
 \EndFunction
 \end{algorithmic}
 
@@ -335,8 +321,71 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Procedure{CheckLastSeqN}{$MS_s,MS_t$}\Comment{Check $MS_t$ based on the newer $MS_s$}
-\For {$\tuple{id, s_t}$ in $MS_t$}
+\Function{UpdateKVLivEnt}{$LV_s,kv_s,s_s$}
+\State $s_t \gets GetLivEntLastS(LV_s,kv_s)$
+\If{$s_t = \emptyset$}
+	\State $LV_s \gets LV_s \cup \{\tuple{kv_s,s_s}\}$\Comment{First occurrence}
+\Else
+	\If{$s_s > s_t$}\Comment{Update entry with a later s}
+		\State $LV_s \gets (LV_s - \{\tuple{kv_s,s_t}\}) \cup 
+			\{\tuple{kv_s,s_s}\}$
+	\EndIf
+\EndIf
+\State \Return{$LV_s$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{AddSSLivEnt}{$SS_{s_{live}},de_s$}
+\State $ss_s \gets GetSS(de_s)$
+\State $ss_t \gets GetLiveSS(SS_{s_{live}},ss_s)$
+\If{$ss_t = \emptyset$}
+	\State $SS_{s_{live}} \gets SS_{s_{live}} \cup \{ss_s\}$\Comment{First occurrence}
+\EndIf
+\State \Return{$SS_{s_{live}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{AddCRLivEnt}{$CR_{s_{live}},de_s$}
+\State $cr_s \gets GetCR(de_s)$
+\State $cr_t \gets GetLiveCR(CR_{s_{live}},cr_s)$
+\If{$cr_t = \emptyset$}
+	\State $CR_{s_{live}} \gets CR_{s_{live}} \cup \{cr_s\}$\Comment{First occurrence}
+\EndIf
+\State \Return{$CR_{s_{live}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{UpdateSSLivEnt}{$SS_{s_{live}},MS_s$}
+\State $s_{s_{min}} \gets MinLastSeqN(MS_s)$
+\ForAll{$ss_s \in SS_{s_{live}}$}
+	\State $s_{s_{last}} \gets GetSLast(ss_s)$
+	\If{$s_{s_{min}} > s_{s_{last}}$}\Comment{Remove if dead}
+		\State $SS_{s_{live}} \gets SS_{s_{live}} - \{ss_s\}$		
+	\EndIf
+\EndFor
+\State \Return{$SS_{s_{live}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{UpdateCRLivEnt}{$CR_{s_{live}},MS_s$}
+\State $s_{s_{min}} \gets MinLastSeqN(MS_s)$
+\ForAll{$cr_s \in CR_{s_{live}}$}
+	\State $s_s \gets GetS(cr_s)$
+	\If{$s_{s_{min}} > s_s$}\Comment{Remove if dead}
+		\State $CR_{s_{live}} \gets CR_{s_{live}} - \{cr_s\}$	
+	\EndIf
+\EndFor
+\State \Return{$CR_{s_{live}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Procedure{CheckLastSeqN}{$MS_s,MS_t$}
+\For {$\tuple{id, s_t}$ in $MS_t$}\Comment{Check $MS_t$ based on the newer $MS_s$}
 	\State $s_s \gets MS_s[id]$
 	\If{$s_s = \emptyset$}
     	\Call{Error}{'No $s$ for machine $id$'}
@@ -352,23 +401,24 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Procedure{CheckCollision}{$MS_s,SM_s,\tuple{s_s,id_s}$}
-\If{$\tuple{s_s,id_s} \neq \emptyset$}
-	\State $s_s \gets GetS(\tuple{s_s,id_s})$
-	\State $id_s \gets GetId(\tuple{s_s,id_s})$
+\Procedure{CheckCollision}{$MS_s,SM_s,cr_s$}
+\If{$cr_s \neq \emptyset$}
+	\State $s_s \gets GetS(cr_s)$
+	\State $id_s \gets GetId(cr_s)$
 	\State $s_{s_{last}} \gets GetLastSeqN(MS_s,id_s)$
 	\If{$s_{s_{last}} < s_s$}
-		\State $\Call{CheckColRes}{SM_s,\tuple{s_s,id_s}}$
+		\State $\Call{CheckColRes}{SM_s,cr_s}$
 	\EndIf
 \EndIf
 \EndProcedure
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Procedure{CheckColRes}{$SM_s,\tuple{s_t,id_t}$}\Comment{Check $id_s$ in $SM_s$}
+\Procedure{CheckColRes}{$SM_s,cr_t$}\Comment{Check $id_s$ in $SM_s$}
+\State $s_t \gets GetS(cr_t)$
 \State $id_s \gets SM_s[s_t]$
 \If{$id_s \neq id_t$}
-	\State \Call{Error}{'Invalid $id_s$ for this slot update'}
+	\State \Call{Error}{'Invalid $id$ for this slot update'}
 \EndIf
 \EndProcedure
 \end{algorithmic}
@@ -384,19 +434,19 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{UpdateDT}{$DT_s,Dat_s$}
-\State $DE_s \gets GetDatEnt(Dat_s)$
+\Function{UpdateDT}{$DT_s,DE_s,LV_s,s_s$}
+\State $DE_{s_{kv}} \gets \{de_s | de_s \in DE_s, de_s = kv\}$
 \ForAll{$de_s \in DE_s$}
-	\If{$de_s$ \textit{such that} $de_s \in D \land de_s = kv$}
-		\State $\tuple{k_s,v_s} \gets GetKV(de_s)$
-		\State $\tuple{k_s,v_t} \gets GetKeyVal(DT_s,k_s)$
-		\If{$\tuple{k_s,v_t} = \emptyset$}
-			\State $DT_s \gets DT_s \cup \{\tuple{k_s,v_s}\}$
-		\Else
-    		\State $DT_s \gets (DT_s - \{\tuple{k_s,v_t}\}) \cup 
+	\State $kv_s \gets GetKV(de_s)$
+	\State $LV_s \gets \Call{UpdateKVLivEnt}{LV_s,kv_s,s_s}$
+	\State $k_s \gets GetKey(kv_s)$
+	\State $\tuple{k_s,v_t} \gets GetKeyVal(DT_s,k_s)$
+	\If{$\tuple{k_s,v_t} = \emptyset$}
+		\State $DT_s \gets DT_s \cup \{\tuple{k_s,v_s}\}$
+	\Else
+		\State $DT_s \gets (DT_s - \{\tuple{k_s,v_t}\}) \cup 
 			\{\tuple{k_s,v_s}\}$
-		\EndIf
-    \EndIf
+	\EndIf
 \EndFor
 \State \Return{$DT_s$}
 \EndFunction
@@ -406,8 +456,8 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \Procedure{ProcessSL}{$SL_g$}
 \State $MS_g \gets \emptyset$
 \State $SM_{curr} \gets \emptyset$
-\State $\tuple{s_{g_{max}},sv_{g_{max}}} \gets MaxSlot(SL_g)$
 \State $\tuple{s_{g_{min}},sv_{g_{min}}} \gets MinSlot(SL_g)$
+\State $\tuple{s_{g_{max}},sv_{g_{max}}} \gets MaxSlot(SL_g)$
 \For{$s_g \gets s_{g_{min}}$ \textbf{to} $s_{g_{max}}$}\Comment{Process slots 
 	in $SL_g$ in order}
 	\State $\tuple{s_g,sv_g} \gets Slot(SL_g,s_g)$
@@ -427,7 +477,7 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 		\State \Call{Error}{'Invalid current HMAC value'}
 	\EndIf
 	\State $hmac_{p_g} \gets Hmac(DE_g,SK)$\Comment{Update $hmac_{p_g}$ for next check}
-	\State $qs_g \gets \Call{GetQueSta}{Dat_g}$\Comment{Handle qs}
+	\State $qs_g \gets \Call{GetQueSta}{DE_g}$\Comment{Handle qs}
 	\If{$qs_g \neq \emptyset \land qs_g > max_g$}
 		\State $max_g \gets qs_g$
 	\EndIf
@@ -435,25 +485,34 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 	\State $id_g \gets GetMacId(Dat_g)$\Comment{Handle last s}
 	\State $MS_g \gets \Call{UpdateLastSeqN}{id_g,s_g,MS_g}$
     %Check for last s in DE in Dat
-    \State $\tuple{id_d,s_{d_{last}}} \gets \Call{GetSlotSeq}{Dat_g}$\Comment{Handle ss}
-	\If{$\tuple{id_d,s_{d_{last}}} \neq \emptyset$}
-    	\State $MS_g \gets \Call{UpdateLastSeqN}{id_d,s_{d_{last}},MS_g}$
+	\State $DE_{g_{ss}} \gets \Call{GetSlotSeq}{DE_g}$\Comment{Handle ss}
+	\If{$DE_{g_{ss}} \neq \emptyset$}
+		\ForAll{$de_{g_{ss}} \in DE_{g_{ss}}$}
+			\State $\tuple{id_d,s_{d_{last}}} \gets GetSS(de_{g_{ss}})$
+			\State $MS_g \gets \Call{UpdateLastSeqN}{id_d,s_{d_{last}},MS_g}$
+			\State $SS_{live} \gets \Call{AddSSLivEnt}{SS_{live},de_{g_{ss}}}$
+		\EndFor
 	\EndIf
-	%\State $\{\tuple{s_e,id_e},\tuple{s_f,id_f}\} \gets 
-    %	\Call{GetColRes}{Dat_g}$\Comment{Handle cr}
-	\State $\{\tuple{s_e,id_e}\} \gets \Call{GetColRes}{Dat_g}$\Comment{Handle cr}
-	\State $\Call{CheckCollision}{MS,SM,\tuple{s_e,id_e}}$\Comment{From normal slot}
-	%\State $\Call{CheckCollision}{MS,SM,\tuple{s_f,id_f}}$\Comment{From reinsertion}
+	\State $DE_{g_{cr}} \gets \Call{GetColRes}{DE_g}$\Comment{Handle cr}
+	\If{$DE_{g_{cr}} \neq \emptyset$}
+		\ForAll{$de_{g_{cr}} \in DE_{g_{cr}}$}
+			\State $cr_g \gets GetCR(de_{g_{cr}})$
+			\State $\Call{CheckCollision}{MS,SM,cr_g}$
+			\State $CR_{live} \gets \Call{AddCRLivEnt}{CR_{live},de_{g_{cr}}}$
+		\EndFor
+	\EndIf
 	\State $sl_{last} \gets \Call{StoreLastSlot}{MS,sl_{last},s_g,sv_g,id_g}$
-	\State $DT \gets \Call{UpdateDT}{DT,Dat_g}$
+	\State $DT \gets \Call{UpdateDT}{DT,DE_g,LV,s_g}$
 \EndFor
 \State $SM \gets SM_{curr}$
 \If{$m + |SL_g| \leq max_g$}\Comment{Check actual size against $max_g$}
 	\State $m \gets m + |SL_g|$
 \Else
-	\State \Call{Error}{'Actual queue size exceeds $max_g$'}
+	\State \Call{Error}{'Actual $SL$ size on server exceeds $max_g$'}
 \EndIf
 \State $\Call{CheckLastSeqN}{MS_g,MS}$
+\State $\Call{UpdateSSLivEnt}{SS_{live},MS}$
+\State $\Call{UpdateCRLivEnt}{CR_{live},MS}$
 \EndProcedure
 \end{algorithmic}
 
@@ -474,23 +533,18 @@ $MinLastSeqN(MS_s)= s_{last}$ \textit{such that} $\tuple{id, s_{last}} \in MS_s
 \end{algorithmic}
 
 \subsubsection{Writing Slots}
-\textbf{Data Entry} \\
-$k$ is key of entry \\
-$v$ is value of entry \\
-$kv$ is a key-value entry $\tuple{k,v}$\\
-$D = \{kv,ss,qs,cr\}$ \\
-$DE = \{de \mid de \in D\}$ \\
-$Dat_s = \tuple{s,id,hmac_p,DE,hmac_c}$ \\
-$sv_s = \tuple{s, E(Dat_s)} = 
-\tuple{s, E(\tuple{s,id,hmac_p,DE,hmac_c})}$ \\ \\
 \textbf{States} \\
 \textit{$cp$ = data entry $DE$ maximum size/capacity} \\
-\textit{$cr_p$ = saved cr entry $\tuple{s,id}$ on client if there is a collision
-(sent in the following slot)} \\
-\textit{$cr_{p_{last}}$ = saved cr entry $\tuple{s,id}$ on client if there is a 
-collision in reinserting the last slot (sent in the following slot)} \\
+%\textit{$cr_p$ = saved cr entry $\tuple{s,id}$ on client if there is a collision
+%(sent in the following slot)} \\
+%\textit{$cr_{p_{last}}$ = saved cr entry $\tuple{s,id}$ on client if there is a 
+%collision in reinserting the last slot (sent in the following slot)} \\
 \textit{$ck_p$ = counter of $kv \in KV$ for putting pairs (initially 0)} \\
 \textit{$ck_g$ = counter of $kv \in KV$ for getting pairs (initially 0)} \\
+\textit{$cs_p$ = counter of $ss \in SS$ for putting pairs (initially 0)} \\
+\textit{$cs_g$ = counter of $ss \in SS$ for getting pairs (initially 0)} \\
+\textit{$cc_p$ = counter of $cr \in CR$ for putting pairs (initially 0)} \\
+\textit{$cc_g$ = counter of $cr \in CR$ for getting pairs (initially 0)} \\
 \textit{$hmac_{c_p}$ = the HMAC value of the current slot} \\
 \textit{$hmac_{p_p}$ = the HMAC value of the previous slot 
 ($hmac_{p_p} = \emptyset$ for the first slot)} \\
@@ -499,34 +553,35 @@ collision in reinserting the last slot (sent in the following slot)} \\
 	$\tuple{s_{last},sv_{last},id_{last}}$ (initially $\emptyset$)} \\
 \textit{$th_p$ = threshold number of dead slots for a resize to happen} \\
 \textit{$m'_p$ = offset added to $max$ for resize} \\
+\textit{$reinsert_{qs}$ = boolean to decide $qs$($max_g$) reinsertion} \\
 \textit{$KV$ = set of $\tuple{ck, \tuple{k,v}}$ of kv entries on client} \\
+\textit{$SS$ = set of $\tuple{cs, \tuple{id,s_{last}}}$ of ss entries on client} \\
+\textit{$CR$ = set of $\tuple{cc, \tuple{s_{col},id_{col}}}$ of cr entries on client} \\
 \textit{$SL_p$ = set of returned slots on client} \\
 \textit{SK = Secret Key} \\ \\
 \textbf{Helper Functions} \\
 $CreateDat(s,id,hmac_p,DE,hmac_c)=Dat_s=\tuple{s,id,hmac_p,DE,hmac_c}$ \\
-$CreateCR(s,id)=\tuple{s,id}$ \\
-$CreateQS(max')=qs$ \\
-$CreateSS(id,s_{last})=\tuple{id,s_{last}}$ \\
+$CreateSS(id_s,s_{s_{last}})=\tuple{id_s,s_{s_{last}}} = ss_s$ \\
+$CreateQS(max'_s)=qs_s$ \\
+$CreateCR(s_s,id_s)=\tuple{s_s,id_s} = cr_s$ \\
 $Encrypt(Dat_s,SK_s)=sv_s$ \\
-$GetStatus(\tuple{status,SL})=status$ \\
-$GetSL(\tuple{status,SL})=SL$ \\
 $GetLastS(sl = \tuple{s,sv,id})=s$ \\
 $GetSV(sl = \tuple{s,sv,id})=sv$ \\
 $GetID(sl = \tuple{s,sv,id})=id$ \\
 $GetColSeqN(SL_s,s_s)= \tuple{s, sv}$ \textit{such that} $\tuple{s, sv}
 \in SL_s \wedge \forall \tuple{s_s, sv_s} \in SL_s, s = s_s$ \\
-$GetKV(KV_s,k_s)= \tuple{ck,\tuple{k, v}}$ \textit{such that} 
+$GetKVPair(KV_s,k_s)= \tuple{ck,\tuple{k, v}}$ \textit{such that} 
 $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \forall \tuple{ck_s,\tuple{k_s, v_s}} \in KV_s, k = k_s$ \\
 
 \begin{algorithmic}[1]
-\Function{PutKVPair}{$\tuple{k_s,v_s}$}
-\State $\tuple{ck_s,\tuple{k_s,v_t}} \gets GetKV(KV,k_s)$
+\Function{PutKVPair}{$KV_s,\tuple{k_s,v_s}$}
+\State $\tuple{ck_s,\tuple{k_s,v_t}} \gets GetKVPair(KV,k_s)$
 \If{$\tuple{ck_s,\tuple{k_s,v_t}} = \emptyset$}
-	\State $KV \gets KV \cup \{\tuple{ck_p, \tuple{k_s,v_s}}\}$
+	\State $KV_s \gets KV_s \cup \{\tuple{ck_p, \tuple{k_s,v_s}}\}$
 	\State $ck_p \gets ck_p + 1$
 \Else
-	\State $KV \gets (KV - \{\tuple{ck_s, \tuple{k_s,v_t}}\}) \cup 
+	\State $KV_s \gets (KV_s - \{\tuple{ck_s, \tuple{k_s,v_t}}\}) \cup 
 	\{\tuple{ck_s, \tuple{k_s,v_s}}\}$
 \EndIf
 \State \Return{$KV_s$}
@@ -534,13 +589,29 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{CheckResize}{$MS_s,th_s,max'_t,m'_s$}
+\Function{PutSSPair}{$SS_s,\tuple{id_s,s_{s_{last}}}$}\Comment{Insert a set of $ss$ entries}
+\State $SS_s \gets SS_s \cup \{\tuple{cs_p, \tuple{id_s,s_{s_{last}}}}\}$
+\State $cs_p \gets cs_p + 1$
+\State \Return{$SS_s$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{PutCRPair}{$CR_s,\tuple{s_s,id_s}$}\Comment{Insert a set of $cr$ entries}
+\State $CR_s \gets CR_s \cup \{\tuple{cc_p, \tuple{s_s,id_s}}\}$
+\State $cc_p \gets cc_p + 1$
+\State \Return{$CR_s$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{CheckResize}{$MS_s,th_s,max_t,m'_s$}
 \State $s_{last_{min}} \gets MinLastSeqN(MS_s)$
 \State $s_{last_{max}} \gets MaxLastSeqN(MS_s)$
-\State $n_{live} \gets s_{last_{max}} - s_{last_{min}}$\Comment{Number of live slots}
-\State $n_{dead} \gets max'_t - n_{live}$
+\State $n_{live} \gets s_{last_{max}} - s_{last_{min}} + 1$\Comment{Number of live slots}
+\State $n_{dead} \gets max_t - n_{live}$
 \If{$n_{dead} \leq th_s$}
-	\State $max'_s \gets max'_t + m'_s$
+	\State $max'_s \gets max_t + m'_s$
 \Else
 	\State $max'_s \gets \emptyset$
 \EndIf
@@ -549,128 +620,213 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{CheckNeedSS}{$MS_s,max'_t$}\Comment{Check if $ss$ is needed}
+\Function{CheckSLFull}{$MS_s,max_t$}\Comment{Check if $ss$ is needed}
 \State $s_{last_{min}} \gets MinLastSeqN(MS_s)$
 \State $s_{last_{max}} \gets MaxLastSeqN(MS_s)$
 \State $n_{live} \gets s_{last_{max}} - s_{last_{min}}$\Comment{Number of live slots}
-\State $n_{dead} \gets max'_t - n_{live}$
+\State $n_{dead} \gets max_t - n_{live}$
 \State \Return {$n_{dead} = 0$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{HandleCollision}{$\tuple{stat_s,SL_s}$}
-\State $stat_s \gets GetStatus(\tuple{stat_s,SL_s})$
-\State $SL_s \gets GetSL(\tuple{stat_s,SL_s})$
-\If{$\neg stat_s$}\Comment{Handle collision}
-	\State $\tuple{s_{col},sv_{col}} \gets GetColSeqN(SL_s,s_s)$
-	\State $s_{col} \gets SeqN(\tuple{s_{col},sv_{col}})$
-	\State $sv_{col} \gets SlotVal(\tuple{s_{col},sv_{col}})$
-	\State $Dat_{col} \gets Decrypt(SK,sv_{col})$
-	\State $id_{col} \gets GetMacId(Dat_{col})$
-	\State $\tuple{s_{col},id_{col}} \gets CreateCR(s_{col},id_{col})$
-	\State $cr_s \gets \tuple{s_{col},id_{col}}$
-\Else
-	\State $cr_s \gets \emptyset$
-\EndIf
+\Function{HandleCollision}{$SL_s,s_s$}
+\State $\tuple{s_{col},sv_{col}} \gets GetColSeqN(SL_s,s_s)$
+\State $Dat_{col} \gets Decrypt(SK,sv_{col})$
+\State $id_{col} \gets GetMacId(Dat_{col})$
+\State $cr_s \gets CreateCR(s_{col},id_{col})$
 \State $\Call{ProcessSL}{SL_s}$
 \State \Return{$cr_s$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
-\Function{ReinsertLastSlot}{$MS_s,SK_s,sl_{s_{last}},max'_s,hmac_{p_s}$}
-\State $s_s \gets MaxLastSeqN(MS_s)$
+\Procedure{CheckLastSlot}{$sl_{s_{last}}$}
+\State $s_s \gets GetLastS(sl_{s_{last}})$
 \State $sv_s \gets GetSV(sl_{s_{last}})$
 \State $Dat_s \gets Decrypt(SK,sv_s)$
 \State $DE_s \gets GetDatEnt(Dat_s)$
-\State $hmac_{c_s} \gets Hmac(DE_s,SK_s)$
-\State $Dat_s \gets CreateDat(s_s,id_{self},hmac_{p_s},DE_p,hmac_{c_s})$
-\State $hmac_{p_s} \gets hmac_{c_s}$
-\State $\tuple{stat_s,SL_s} \gets \Call{PutSlot}{s_s,sv_s,max'_s}$   
-\State $cr_s \gets \Call{HandleCollision}{\tuple{stat_s,SL_s}}$
-\State \Return{$\tuple{cr_s,hmac_{p_p}}$}
-\EndFunction
+\ForAll{$de_s \in DE_s$}
+	\State $live \gets \Call{CheckLiveness}{s_s,de_s}$
+	\If{$live$}
+		\If{$de_s = kv$}
+			\State $\tuple{k_s,v_s} \gets GetKV(de_s)$
+			\State $KV \gets \Call{PutKVPair}{KV,\tuple{k_s,v_s}}$
+		\ElsIf{$de_s = ss$}
+			\State $\tuple{id_s,s_{s_{last}}} \gets GetSS(de_s)$
+			\State $SS \gets \Call{PutSSPair}{SS,\tuple{id_s,s_{s_{last}}}}$
+		\ElsIf{$de_s = cr$}
+			\State $\tuple{s_s,id_s} \gets GetCR(de_s)$
+			\State $CR \gets \Call{PutCRPair}{CR,\tuple{s_s,id_s}}$
+		\ElsIf{$de_s = qs$}
+			\State $reinsert_{qs} \gets true$
+		\EndIf
+	\EndIf
+\EndFor
+\EndProcedure
 \end{algorithmic}
-\note{Shouldn't this function do something pretty sophisticated about seeing what data we actually need to keep from the last slot and not just insert the entire thing?}
-
-\note{Probably best to just not call this function if $need_s$ is false and not pass in such parameters.  It makes it harder to read.}
-
 
 \begin{algorithmic}[1]
-\Function{GetDEPairs}{$KV_s,max'_s,need_s,sl_s$}
+\Function{CheckLiveness}{$s_s,de_s$}
+\State $live \gets true$
+\If{$de_s = kv$}
+	\State $s_l \gets GetLivEntLastS(LV,de_s)$
+	\If{$s_l = \emptyset \lor s_s < s_l$}
+		\State $live \gets false$
+	\EndIf
+\ElsIf{$de_s = ss$}
+	\State $ss_s \gets GetSS(de_s)$
+	\State $ss_l \gets GetLiveSS(SS_{live},ss_s)$
+	\If{$ss_l = \emptyset$}
+		\State $live \gets false$
+	\EndIf
+\ElsIf{$de_s = cr$}
+	\State $cr_s \gets GetCR(de_s)$
+	\State $cr_l \gets GetLiveCR(CR_{live},cr_s)$
+	\If{$cr_l = \emptyset$}
+		\State $live \gets false$
+	\EndIf
+\ElsIf{$de_s = qs$}
+	\State $qs_s \gets GetQS(de_s)$
+	\If{$qs_s \neq max_g$}
+		\State $live \gets false$
+	\EndIf
+\Else
+	\State \Call{Error}{'Unrecognized $de$ type'}
+\EndIf
+\State \Return{$live$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{CreateSlotSeq}{$sl_s$}
+\State $id_s \gets GetID(sl_s)$
+\State $s_{s_{last}} \gets GetLastS(sl_s)$
+\State $ss_s \gets CreateSS(id_s,s_{s_{last}})$
+\State \Return{$\tuple{ss_s}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{AddQueSta}{$DE_s,max'_s,cp_s$}\Comment{Insert a $qs$}
 \State $DE_{ret} \gets \emptyset$
-\State $cp_s \gets cp$
-\If{$cr_p \neq \emptyset$}\Comment{Check and insert a $cr$}
-	\State $DE_{ret} \gets DE_{ret} \cup cr_p$
-	\State $cp_s \gets cp_s - 1$
-\EndIf
-%\If{$cr_{p_{last}} \neq \emptyset$}\Comment{Check and insert a $cr$}
-%	\State $DE_{ret} \gets DE_{ret} \cup cr_{p_{last}}$
-%	\State $cp_s \gets cp_s - 1$
-%\EndIf
-\If{$max'_s \neq \emptyset$}\Comment{Check and insert a $qs$}
-	\State $qs_s \gets max'_s$
-	\State $DE_{ret} \gets DE_{ret} \cup qs_s$
-	\State $cp_s \gets cp_s - 1$
-\EndIf
-%\If{$need_s$}\Comment{Check and insert a $ss$}
-%	\State $id_s \gets GetID(sl_s)$
-%	\State $s_{s_{last}} \gets GetLastS(sl_s)$
-%	\State $ss_s \gets CreateSS(id_s,s_{s_{last}})$
-%	\State $DE_{ret} \gets DE_{ret} \cup ss_s$
-%	\State $cp_s \gets cp_s - 1$
-%\EndIf
-\If{$|KV_s| \leq cp$}\Comment{$KV$ set can extend multiple slots}
-	\State $DE_{ret} \gets DE_{ret} \cup
+\State $qs_s \gets max'_s$
+\State $DE_{ret} \gets DE_s \cup \{qs_s\}$
+\State $cp_s \gets cp_s - 1$
+\State \Return{$\tuple{DE_{ret},cp_s}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{GetKVPairs}{$DE_s,KV_s,cp_s$}
+\State $DE_{ret} \gets \emptyset$
+\If{$|KV_s| \leq cp_s$}\Comment{$KV$ set can span multiple slots}
+	\State $DE_{ret} \gets DE_s \cup
     	\{\tuple{k_s,v_s} \mid \tuple{ck_s,\tuple{k_s,v_s}} \in KV_s\}$
 \Else
-	\State $DE_{ret} \gets DE_{ret} \cup
+	\State $DE_{ret} \gets DE_s \cup
     	\{\tuple{k_s,v_s} \mid \tuple{ck_s,\tuple{k_s,v_s}} \in KV_s,
 		ck_g \leq ck_s < ck_g + cp_s\}$
-	\If{$|DE_{ret}| = cp$}
-		\State $ck_g \gets ck_g + cp_s$\Comment{Middle of KV set}
-	\Else
-		\State $ck_g \gets 0$\Comment{End of KV set}
-	\EndIf
 \EndIf
-\State \Return{$DE_{ret}$}
+\State \Return{$\tuple{DE_{ret}}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{GetSSPairs}{$DE_s,SS_s,cp_s$}
+\State $DE_{ret} \gets \emptyset$
+\If{$|SS_s| \leq cp_s$}\Comment{$SS$ set can span multiple slots}
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{id_s,s_{s_{last}}} \mid \tuple{cs_s,\tuple{id_s,s_{s_{last}}}} \in SS_s\}$
+	\State $cp_s \gets cp_s - |SS_s|$
+\Else
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{id_s,s_{s_{last}}} \mid \tuple{cs_s,\tuple{id_s,s_{s_{last}}}} \in SS_s,
+		cs_g \leq cs_s < cs_g + cp_s\}$
+	\State $cp_s \gets 0$
+\EndIf
+\State \Return{$\tuple{DE_{ret},cp_s}$}
+\EndFunction
+\end{algorithmic}
+
+\begin{algorithmic}[1]
+\Function{GetCRPairs}{$DE_s,CR_s,cp_s$}
+\State $DE_{ret} \gets \emptyset$
+\If{$|CR_s| \leq cp_s$}\Comment{$CR$ set can span multiple slots}
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{s_s,id_s} \mid \tuple{cc_s,\tuple{s_s,id_s}} \in CR_s\}$
+	\State $cp_s \gets cp_s - |CR_s|$
+\Else
+	\State $DE_{ret} \gets DE_s \cup
+    	\{\tuple{s_s,id_s} \mid \tuple{cc_s,\tuple{s_s,id_s}} \in CR_s,
+		cc_g \leq cc_s < cc_g + cp_s\}$
+	\State $cp_s \gets 0$
+\EndIf
+\State \Return{$\tuple{DE_{ret},cp_s}$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
 \Procedure{PutDataEntries}{$th_p,m'_p$}
-\State $success \gets false$
-\While{$\neg success$}
+\State $success_p \gets false$
+\State $CR_p \gets \emptyset$
+\While{$\neg success_p$}
+	\State $DE_p \gets \emptyset$
 	\State $s_p \gets MaxLastSeqN(MS)$
-	\State $max'_p \gets \Call{CheckResize}{MS,th_p,max'_g,m'_p}$
-	\State $need_p \gets \Call{CheckNeedSS}{MS,max'_g}$
-	\State $DE_p \gets \Call{GetDEPairs}{KV,max'_p,need_p,sl_{last}}$
+	\State $cp_p \gets cp$
+	\State $max'_p \gets \Call{CheckResize}{MS,th_p,max_g,m'_p}$
+	\If{$max'_p \neq \emptyset$}\Comment{Add a qs entry}
+		\State $\tuple{DE_p,cp_p} \gets \Call{AddQueSta}{DE_p,max'_p,cp_p}$
+		\State $reinsert_{qs} \gets false$
+	\Else\Comment{Check if there is $qs$ reinsertion}
+		\If{$reinsert_{qs}$}
+			\State $\tuple{DE_p,cp_p} \gets \Call{AddQueSta}{DE_p,max_g,cp_p}$
+			\State $reinsert_{qs} \gets false$
+		\EndIf
+	\EndIf
+	\If{$SS \neq \emptyset$}\Comment{Add $ss$ entries}
+		\State $\tuple{DE_p,cp_p} \gets \Call{GetSSPairs}{DE_p,SS,cp_p}$
+	\EndIf
+	\If{$CR \neq \emptyset$}\Comment{Add $cr$ entries}
+		\State $\tuple{DE_p,cp_p} \gets \Call{GetCRPairs}{DE_p,CR,cp_p}$
+	\EndIf
+	\State $\tuple{DE_p,cp_p} \gets \Call{GetKVPairs}{DE_p,KV,cp_p}$\Comment{Add $kv$ entries}
 	\State $hmac_{c_p} \gets Hmac(DE_p,SK)$
 	\State $Dat_p \gets CreateDat(s_p,id_{self},hmac_{p_p},DE_p,hmac_{c_p})$
 	\State $hmac_{p_p} \gets hmac_{c_p}$
 	\State $sv_p \gets Encrypt(Dat_p,SK)$
-	\State $\tuple{stat_p,SL_p} \gets \Call{PutSlot}{s_p,sv_p,max'_p}$
-	\State $success \gets stat_p$
-	\If{$\neg success$}
-		\State $cr_p \gets \Call{HandleCollision}{\tuple{stat_p,SL_p}}$
+	\State $\tuple{success_p,SL_p} \gets \Call{PutSlot}{s_p,sv_p,max'_p}$
+	\If{$\neg success_p$}
+		\State $cr_p \gets \Call{HandleCollision}{SL_p,s_p}$
+		\State $\tuple{s_{p_{col}},id_{p_{col}}} \gets GetCR(cr_p)$
+		\State $CR \gets \Call{PutCRPair}{CR,\tuple{s_{p_{col}},id_{p_{col}}}}$
 	\EndIf
-	%\If{$need_p$}
-	%	\State $\tuple{cr_{p_{last}},hmac_{p_p}} \gets 
-	%    	\Call{ReinsertLastSlot}{MS,SK,sl_{last},max'_p,hmac_{p_p}}$
-	%\EndIf
 \EndWhile
 \State $MS \gets \Call{UpdateLastSeqN}{id_{self},s_p,MS}$
+\If{$|DE_p| = cp$}\Comment{Update set counters}
+	\State $ck_g \gets ck_g + cp_p$\Comment{Middle of set}
+	\State $cs_g \gets cs_g + |SS|$
+	\State $cc_g \gets cc_g + |CR|$
+\Else\Comment{End of set}
+	\State $ck_g \gets 0$
+	\State $cs_g \gets 0$
+	\State $cc_g \gets 0$
+\EndIf
+\State $need_p \gets \Call{CheckSLFull}{MS,max_g}$
+\If{$need_p$}\Comment{SL on server is full}
+	\State $\Call{CheckLastSlot}{sl_{last}}$\Comment{Salvage entries from expunged slot}
+	\State $ss_p \gets \Call{CreateSlotSeq}{sl_{last}}$
+	\State $\tuple{id_p,s_{p_{last}}} \gets GetSS(ss_p)$
+	\State $SS \gets \Call{PutSSPair}{SS,\tuple{id_p,s_{p_{last}}}}$\Comment{Add ss}
+\EndIf
 \EndProcedure
 \end{algorithmic}
 
-\note{Lots of problems with PutDataEntries: (1) What happens if lose network connectivity after adding the key value pair, but before reinserting the last slot?  You probably need to create space first and then insert your data entry...  (2) What if reinsertlastslot kicks something else important out?  What if the server rejects our update because it is out of date?  At the very least, any putdataentries function w/o a loop is wrong!}
+%\note{Lots of problems with PutDataEntries: (1) What happens if lose network connectivity after adding the key value pair, but before reinserting the last slot?  You probably need to create space first and then insert your data entry...  (2) What if reinsertlastslot kicks something else important out?  What if the server rejects our update because it is out of date?  At the very least, any putdataentries function w/o a loop is wrong!}
 
-\note{General comments...  Work on structuring things to improve
-  readability...  This include names of functions/variables, how
-  things are partitioned into functions, adding useful comments,...}
+%\note{General comments...  Work on structuring things to improve readability...  This include names of functions/variables, how things are partitioned into functions, adding useful comments,...}
   
-\note{Also Missing liveness state definition in algorithm...}
+%\note{Also Missing liveness state definition in algorithm...}
 
 
 \subsection{Definitions for Formal Guarantees}
@@ -679,9 +835,10 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \item Equality: Two messages $t$ and $u$ are equal if their sequence numbers, senders, and contents are exactly the same.
 \item Message: A message $t$, is the tuple $t = (i(t), s(t), contents(t))$ containing the sequence number, machine ID of the sender, and contents of $t$ respectively.
 \item Parent: A parent of a message $t$ is the message $A(t)$, unique by the correctness of HMACs, such that $HMAC_C(t) = HMAC_P(A(t))$.
-\item Partial message sequence: A partial message sequence is a sequence of messages, no two with the same sequence number, that can be divided into disjoint chains, where a chain of messages with length $n \ge 1$ is a message sequence $(t_i, t_{i+1}, ..., t_{i+n-1})$ such that for every index $i < k \le i+n-1$, $t_k$ has sequence number $k$ and is the parent of $t_{k-1}$.
+\item Chain: A chain of messages with length $n \ge 1$ is a message sequence $R = (R_i, R_{i+1}, ..., R_{i+n-1})$ such that for every index $i < k \le i+n-1$, $R_k$ has sequence number $k$ and is the parent of $R_{k-1}$.
+\item Partial message sequence: A partial message sequence is a sequence of messages, no two with the same sequence number, that can be divided into disjoint chains.
 \item Total message sequence: A total message sequence $T$ with length $n$ is a chain of messages that starts at $i = 1$.
-\item Path: The path of a message $t$ is the total message sequence whose last message is $t$.
+\item Path: The path of a message $t$ is the chain that starts at $i = 1$ and whose last message is $t$. The uniqueness of a path follows from the uniqueness of a parent.
 \item Consistency: A partial message sequence $P$ is consistent with a total message sequence $T$ of length $n$ if for every message $p \in P$ with $i(p) < n$, $T_{i(p)} = p$. This implies that $\{p \in P | i(p) \le n\}$ is a subsequence of T.
 \item Transitive closure set at index $n$: A set $\mathscr{S}$ of clients comprising a connected component of an undirected graph, where two clients are connected by an edge if they both received the same message $t$ with index $i(t) > n$.
 
@@ -709,22 +866,34 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \caption{By Lemma 1, receiving $u$ after $t$ is impossible.}
 \end{figure}
 
-\begin{lem} Two packets are received without errors by a client $C$; call them $t$ and $u$ such that $i(t) \le i(u)$. Then $t$ is in the path of $u$. \end{lem}
+\begin{lem} Two messages are received without errors by a client $C$; call them $t$ and $u$ such that $i(t) \le i(u)$. Then $t$ is in the path of $u$. \end{lem}
 \begin{proof}
 Clearly $C$ will throw an error if $i(t) = i(u)$. So $i(t) < i(u)$. Additionally, if $C$ receives $u$ before $t$, this will cause it to throw an error, so $t$ is received before $u$.
 
-Assume that $t$ is not in the path of $u$. Take $u$ to be the packet of smallest index for which this occurs, and $t$ be the packet with largest index for this $u$. We will prove that an error occurs upon receipt of $u$.
+Assume that $t$ is not in the path of $u$. Take $u$ to be the packet of smallest index for which this occurs, and $t$ be the packet with greatest index for this $u$. We will prove that an error occurs upon receipt of $u$.
 
 Let $R_1$ be the earliest member of the path of $t$ that is not in the path of $u$, and $q$ be its parent. $q$, the last common ancestor of $t$ and $u$, must exist, since all clients and the server were initialized with the same state. Let $S_1$ be the successor of $q$ that is in the path of $u$; we know $S_1 \neq R_1$. Let $R = (R_1, R_2, \dots, R_m = t)$ be the distinct portion of the path of $t$, and similarly let $S$ be the distinct portion of the path of $S_n = u$.
 
-Let $J = s(R_1)$, and $K = s(S_1)$. Because no client can send two messages with the same index, and $i(R_1) = i(S_1) = i(q) + 1$, we know that $J \neq K$.
+Let $J$ be the client who sent $R_1$; that is, such that ${id_self}_J = GetMacID(R_1)$, and $K$ be the client who sent $S_1$.
+
+We know the following three facts: 
+
+\begin{enumerate}
+
+\item Because no client can send two messages with the same index, and $i(R_1) = i(S_1) = i(q) + 1$, $J \neq K$.
+
+\item To send a message $p$ that is the parent of some other message, one must have the received the parent of $p$. Since $u$ is the message with smallest sequence number received by any client that violate this lemma, no client receives both a message in $R$ and a message in $S$; therefore, no client sends both a message in $(R_2,...,t)$ and a message in $(S_2,...,u)$.
+
+\item Since $u$ are the greatest- and least- sequence number messages that violate this lemma, $C$ does not receive any message with sequence number strictly between $i(t)$ and $i(u)$. Because the $s_{last}$ that $C$ stores increases at every message receipt event, $C$ also does not receive any message after $t$ and before $u$ in real time.
+
+\end{enumerate}
 
 There are two cases:
 
 \begin{itemize}
 \item Case 1: $J$ did not send a message in $S$. Then $v_J(t) > v_J(q) = v_J(u)$.
 \begin{itemize}
-\item Case 1.1: $C$ receives a sequence of messages between $t$ and $u$ with contiguous sequence numbers. In particular, there is some packet $w$ such that $i(w) = i(u) - 1$. If $w$ is the parent of $u$, messages $t$ and $w$ are a violation of this lemma such that $p$ has a smaller sequence number than $u$; but this contradicts our assumption that $u$ had the smallest sequence number. If $t$ is not the parent of $u$, $HMAC_p(u) \neq HMAC_c(t)$, causing $C$ to error.
+\item Case 1.1: $C$ never updates its slot sequence list between receiving $t$ and receiving $u$; this can only happen if $i(t) = i(u) - 1$. Since $t$ is not the parent of $u$, $HMAC_p(u) \neq HMAC_c(t)$, causing $C$ to error.
 \item Case 1.2: Case 1.1 does not occur; therefore, $C$ must update its slot sequence list at some point between receiving $t$ and $u$. The latest index of $J$ decreases during this time, which means it must decrease when some message is received, which means C throws an error in the $CheckLastSeqN$ subroutine.
 \end{itemize}
 
@@ -733,23 +902,41 @@ There are two cases:
 \item Case 2.1: Client $J$ sends $p$, and then $R_1$. Before sending $p$, the greatest sequence number of a message that $J$ has received, ${s_{last}}_j$, must be equal to $i(p) - 1 \ge i(R_1)$. Since ${s_{last}}_j$ never decreases, Client $J$ cannot then send a message with sequence number $i(R_1)$, a contradiction.
 \item Case 2.2: Client $J$ sends $R_1$, and then $p$. Let $X = (R_1, \dots )$ be the list of messages $J$ sends starting before $R_1$ and ending before $p$.
 \begin{itemize}
-\item Case 2.2.1: Some message in $X$ was accepted. In this case, before sending $p$, $J$'s value for its own latest index would be strictly greater than $v_J(q)$. ($J$ could not have sent a message with index less than $i(q)$ after receiving $q$). When preparing to send $p$, $J$ would have received its own latest index as at most $v_J(q)$. $J$ throws an error before sending $p$, because its own latest index decreases.
-\item Case 2.2.2: All messages in $X$ were rejected. Client $J$ will always add the latest rejected message to the rejected-message list in the next update; so for every $i$, $1 \leq i < |X|$, the $i$th element of $X$ will be recorded in the RML of all further elements of $X$; and every element of $X$ will be recorded in $RML(p)$. Since every rejected message in $RML(p)$ will be in $RML(C, u)$, and $u$ is the first message that $C$ sees which does not have $t$ in its path, $R_1$ will be recorded in $RML(C, p)$. When $C$ receives $u$, $C$ will throw an error from the match $(J, iq+1)$ in $RML(C, p)$.
+\item Case 2.2.1: Some message in $X$ was accepted. Let $v_J(w)$ be the greatest sequence number of the messages that client $J$ sent in the path of message $w$. In this case, before sending $p$, $J$'s value $SM_J[J]$ for its own latest index would be strictly greater than $v_J(q)$. If there is a sequence of messages with contiguous sequence numbers that $J$ receives between $R_1$ and $p$, J throws an error for a similar reason as Case 1.1. Otherwise, when preparing to send $p$, $J$ would have received an update of its own latest index as at most $v_J(q)$. $J$ throws an error before sending $p$, because its own latest index decreases.
+\item Case 2.2.2: All messages in $X$ were rejected, making $p$ the first message of $J$ that is accepted after $R_1$. Note that $u$ is the message with least sequence number that violates this lemma, and therefore the first one that $C$ receives after $t$. Therefore, $C$ could not have seen a message after $t$ with index less than $i(p)$. In the $PutDataEntries$ subroutine, $J$ adds every rejected message to $CR(P)$; so for every $i$, $1 \leq i < |X|$, the $i$th element of $X$ will be recorded in the RML of all further elements of $X$; and every element of $X$ will be recorded in $CR_C(p)$. Since every rejected message in $CR(p)$ will be in $CR_C(u)$, $R_1$ will be recorded in $CR_C(p)$. When $C$ receives $u$, $C$ will throw an error from the match $(J, i(q)+1)$ in $CR_C(p)$.
+\item Case 2.2.2.1: 
 \end{itemize}
 \end{itemize}
 
 \end{itemize}
 \end{proof}
 
+\begin{lem} If there are two packets $t$ and $u$, with $i(t) <= i(u)$, such that $t$ is in the path of $u$, then for any message $p$ with $i(p) <= i(t)$, iff $p$ is in the path of $t$, it is in the path of $u$. \end{lem}
+
+\begin{proof}
+If $i(t) = i(u)$ or $i(p) = i(t)$, then we are done, because the two relevant messages are the same.
+
+Reverse direction: The definition of $t$ being in the path of $u$ is the existence of a message sequence $(..., t, ..., u)$ such that each message except $u$ is the parent of the succeeding message. The path of $u$ must contain some message with index $i(p)$; because $p$ is in the path of $u$, this message is $p$ itself. The path of $t$ is then the prefix of this path ending at $t$, which clearly contains $p$.
+
+Forward direction: The path of $t$ is a substring of the path of $u$, so if the path of $t$ contains $p$, so does the path of $u$.
+\end{proof}
+
 \begin{theorem}
 Suppose that there is a transitive closure set $\mathscr{S}$ of clients, at index $n$. Then there is some total message sequence $T$ of length $n$ such that every client $C$ in $\mathscr{S}$ sees a partial sequence $P_C$ consistent with $T$. \end{theorem}
 
 \begin{proof}
-The definition of consistency of $P_C$ with $T$ is that every message $p \in P_C$ with index $i(p) \le n$ is equal to the message in that slot in $T$. Let $C_1$ be some client in the transitive closure set, with partial message sequence $P_{C_1}$, and let $u$ be some message with $i(u) > i$ that $C_1$ shares with another client. Then let $T$ be the portion of the path of $u$ ending at index $i$ and $t$ be the message at that index. Clearly, by Lemma 1, $P_{C_1}$ is consistent with $T$. We will show that, for every other client $D$ with partial sequence $P_D$, $P_D$ has some message whose path includes $t$. Because $D$ is in the transitive closure, there is a sequence of edges from $C_1$ to $D$. Call this $\mathscr{C} = (C_1, C_2, ..., D)$. I will prove by induction that $D$ has a message whose path includes $t$.
 
-For the base case, $P_{C_1}$ includes $u$, whose path includes $t$. For the inductive step, suppose $P_{C_k}$ has an message $w$ with a path that includes $t$, and shares message $x$ with $P_{C_{k+1}}$ such that $i(x) > i$. If $i(w) = i(x)$, then $w = x$. If $i(w) < i(x)$, then, by Lemma 1, $w$ is in the path of $x$. If $i(w) > i(x)$, $x$ is in the path of $w$; note again that its index is greater than $i$. In any case, $t$ is in the path of $u_k+1$.
+The definition of consistency of $P_C$ with $T$ is that every message $p \in P_C$ with index $i(p) \le n$ is equal to the message in that slot in $T$. Let $C_1$ be some client in the transitive closure set, with partial message sequence $P_{C_1}$, and let $u$ be some message with $i(u) > n$ that $C_1$ shares with another client. Then let $T$ be the portion of the path of $u$ ending at index $n$ and $t$ be the message at that index. Clearly, by Lemma 1, $P_{C_1}$ is consistent with $T$. We will show that, for every other client $D$ with partial sequence $P_D$, $P_D$ has some message whose path includes $t$. Because $D$ is in the transitive closure, there is a sequence of clients $\mathscr{C} = (C_1, C_2, ..., D)$ from $C_1$ to $D$, where each shares an edge with the next.
 
-Let $w$ the message of $D$ whose path includes $t$. By Lemma 1, every message in $P_D$ with index smaller than $i(w)$ is in the path of $w$. Since $t$ is in the path of $w$, every message in $P_D$ with smaller index than $i(t)$ is in $T$. Therefore, $P_D$ is consistent with $T$.
+We prove by induction that $P_D$ has a message whose path includes $t$.
+\begin{itemize}
+\item Base case: $P_{C_1}$ includes $u$, whose path includes $t$.
+
+\item Inductive step: Each client in $\mathscr{C}$ has a partial message sequence with a message that includes $t$ if the previous client does. Suppose $P_{C_k}$ has a message $w$ with a path that includes $t$, and shares message $x$ with $P_{C_{k+1}}$ such that $i(x) > n$. By Lemma 1, $w$ or $x$, whichever has the least sequence number, is in the path of the other, and therefore by Lemma 2, $t$ is in the path of $x$.
+
+\item Let $z$ be the message of $D$ whose path includes $t$. By Lemma 1, every message in $P_D$ with index smaller than $i(w)$ is in the path of $z$. Since $t$ is in the path of $z$, every message in $P_D$ with smaller index than $i(t)$ is in $T$. Therefore, $P_D$ is consistent with $T$.
+
+\end{itemize}
 \end{proof}
 
 \subsection{Future Work}
