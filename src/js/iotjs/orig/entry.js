@@ -36,7 +36,6 @@ class Entry{
 		parentslot.decrementLiveCount();
 	}
 
-	//must be overriden.
 	encode(bytebuffer){
 
 	}
