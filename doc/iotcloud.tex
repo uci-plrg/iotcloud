@@ -228,7 +228,6 @@ $Slot(SL_s,s_s)= \tuple{s, sv}$ \textit{such that} $\tuple{s, sv}
 $SeqN(\tuple{s, sv})=s$ \\
 $SlotVal(\tuple{s, sv})=sv$ \\
 $CreateLastSL(s,sv,id)=\tuple{s,sv,id}=sl_{last}$ \\
-$CreateEntLV(kv_s,s_s)=\tuple{kv_s,s_s}$ \\
 $Decrypt(SK_s,sv_s)=Dat_s=\tuple{s,id,hmac_p,DE,hmac_c}$ \\
 $GetSeqN(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=s$ \\
 $GetMacId(Dat_s = \tuple{s,id,hmac_p,DE,hmac_c})=id$ \\
@@ -272,7 +271,7 @@ $MaxSMSeqN(SM_s)= s$ \textit{such that} $\tuple{s, id} \in SM_s
 \begin{algorithmic}[1]
 \Function{GetQueSta}{$DE_s$}
 \State $de_{qs} \gets ss$ \textit{such that} $ss \in DE_s, 
-	de_s \in D \land type(de_s) = "qs"$
+	de_s \in D \land type(de_s) = ``qs"$
 \If{$de_{qs} \neq \emptyset$}
 	\State $qs_{ret} \gets GetQS(de_{qs})$
 \Else
@@ -284,14 +283,14 @@ $MaxSMSeqN(SM_s)= s$ \textit{such that} $\tuple{s, id} \in SM_s
 
 \begin{algorithmic}[1]
 \Function{GetSlotSeq}{$DE_s$}
-\State $DE_{ss} \gets \{de | de \in DE_s \land type(de) = "ss"\}$
+\State $DE_{ss} \gets \{de | de \in DE_s \land type(de) = ``ss"\}$
 \State \Return{$DE_{ss}$}
 \EndFunction
 \end{algorithmic}
 
 \begin{algorithmic}[1]
 \Function{GetColRes}{$DE_s$}
-\State $DE_{cr} \gets \{de | de \in DE_s \land type(de) = "cr"\}$
+\State $DE_{cr} \gets \{de | de \in DE_s \land type(de) = ``cr"\}$
 \State \Return{$DE_{cr}$}
 \EndFunction
 \end{algorithmic}
@@ -449,7 +448,7 @@ $MaxSMSeqN(SM_s)= s$ \textit{such that} $\tuple{s, id} \in SM_s
 
 \begin{algorithmic}[1]
 \Function{UpdateDT}{$DT_s,DE_s,LV_s,s_s$}
-\State $DE_{s_{kv}} \gets \{de_s | de_s \in DE_s, type(de_s) = "kv"\}$
+\State $DE_{s_{kv}} \gets \{de_s | de_s \in DE_s, type(de_s) = ``kv"\}$
 \ForAll{$de_s \in DE_s$}
 	\State $kv_s \gets GetKV(de_s)$
 	\State $LV_s \gets \Call{UpdateKVLivEnt}{LV_s,kv_s,s_s}$
@@ -663,16 +662,16 @@ $\tuple{ck,\tuple{k, v}} \in KV_s \wedge
 \ForAll{$de_s \in DE_s$}
 	\State $live \gets \Call{CheckLiveness}{s_s,de_s}$
 	\If{$live$}
-		\If{$de_s = kv$}
+		\If{$type(de_s) = ``kv"$}
 			\State $\tuple{k_s,v_s} \gets GetKV(de_s)$
 			\State $KV \gets \Call{PutKVPair}{KV,\tuple{k_s,v_s}}$
-		\ElsIf{$de_s = ss$}
+		\ElsIf{$type(de_s) = ``ss"$}
 			\State $\tuple{id_s,s_{s_{last}}} \gets GetSS(de_s)$
 			\State $SS \gets \Call{PutSSPair}{SS,\tuple{id_s,s_{s_{last}}}}$
-		\ElsIf{$de_s = cr$}
+		\ElsIf{$type(de_s) = ``cr"$}
 			\State $\tuple{s_s,id_s} \gets GetCR(de_s)$
 			\State $CR \gets \Call{PutCRPair}{CR,\tuple{s_s,id_s}}$
-		\ElsIf{$de_s = qs$}
+		\ElsIf{$type(de_s) = ``qs"$}
 			\State $reinsert_{qs} \gets true$
 		\EndIf
 	\EndIf

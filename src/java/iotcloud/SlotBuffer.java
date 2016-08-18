@@ -1,7 +1,7 @@
 package iotcloud;
 
 /**
- * Buffer that holds the live set of slots.
+ * Circular buffer that holds the live set of slots.
  * @author Brian Demsky
  * @version 1.0
  */
