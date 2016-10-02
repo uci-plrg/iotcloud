@@ -23,4 +23,7 @@ doc/algpseudocode.sty
 doc/iotcloud.aux
 doc/iotcloud.log
 doc/iotcloud.pdf
-
+version2/doc/iotcloud.aux
+version2/doc/iotcloud.log
+version2/doc/iotcloud.pdf
+version2/doc/iotcloud.out
