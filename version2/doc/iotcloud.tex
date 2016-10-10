@@ -147,6 +147,11 @@ The different types of record payloads are:
             \item Contain the server sequence number of the record that was deleted.
             \item Generated when a device deletes a record.
         \end{itemize}
+    \item New Key notification
+        \begin{itemize}
+            \item Contains the name of a new key and the machine ID of the machine that is to arbitrate
+            \item Generated when a device generates a new (never used) key-value pair.
+        \end{itemize}
 \end{itemize}
 
 \subsection{\textbf{Pulling the data structure}}
@@ -196,10 +201,20 @@ When deciding which records to delete the following is to be done:
 Note this makes that size of the data structure be bounded:
 If there are $n$ devices and the data structure has a minimum size of $m$.  Then the max size of the data structure is given by $m + n -1$ for the case when all the devices make an update at the same time.   
 
+\subsection{\textbf{Reading a key-value pair}}
+When getting a key-value pair the following is done:
+\begin{enumerate}
+    \item A device pulls the latest version of the data structure.  If the device cannot pull the latest version because of network connectivity or some other issues then that device will just work using the local copy of the data structure it has.
+    \item Check the pulled data structure for any malicious activity (as stated in a section below) if not done already.
+    \item Find the transaction with the largest server sequence number that contains the key-value pair of interest (this is the latest value).
+\end{enumerate}
+
 \subsection{\textbf{Rescuing Transactions, Commits, Aborts, Ext}}
 Data should be proactively rescued from the "oldest" records currently in the data structure.  Unused space in new records should be used to rescue data from old records so that when it comes time to delete the old records, there are no live pieces of data that need to be rescued.  When a piece of data is rescued, it is rescued with its vector clock as well (so that the time of that data can be saved).\\
 
-When rescuing transactions and commits: only keep the key-value pair sets that do not have a newer key-value pair set (no other transaction/commits sets that key-value pair later in the future).  This means that transactions/commits can shrink in size.
+When rescuing transactions and commits: only keep the key-value pair sets that do not have a newer key-value pair set (no other transaction/commits sets that key-value pair later in the future).  This means that transactions/commits can shrink in size.\\
+
+When rescuing Key Value notifications: save the vector clock and the server sequence number of the notification in the rescued data.
 
 When deciding which data to rescue the following is to be done:
 \begin{enumerate}
@@ -226,7 +241,7 @@ The arbitrator can:
     \item Send Commits
     \item Send Aborts
 \end{enumerate}
-    
+
 \subsubsection{\textbf{Commits}}
 Commits have the following properties
 \begin{itemize}
@@ -242,9 +257,15 @@ Commits have the following properties
 \begin{itemize}
     \item Aborts are used to show which transactions have been aborted based on the arbitrators decision.
     \item Aborts are considered live until an abort acknowledgement is presented.
-    
 \end{itemize}
  
+\subsection{\textbf{Setting Up New Keys (Choosing the Arbitrator)}}
+Setting up new keys is done as follows:
+\begin{enumerate}
+    \item Device wishes to generate new key
+    \item Device inserts a New Key notification into the data structure.
+\end{enumerate}
+In the case where multiple devices are creating the same key, the key with the smallest vector clock is the only valid one.  In the case of a concurrent vector clock, the smallest server sequence number notification is the valid one.
     
 \subsection{\textbf{Live Status}}
 Live Status of entries:
@@ -283,9 +304,13 @@ Live Status of entries:
             \item Is dead if it is invalid (contains keys-values for multiple arbitrators)
             \item Live until a commit or abort notification for this transaction is generated.
         \end{itemize}
+        
+    \item New Key notification
+        \begin{itemize}
+            \item Is dead if there exists a New Key notification that has a server sequence number that is smaller and the same key name.
+        \end{itemize}
     
 \end{enumerate}
-
 
 \section{\textbf{Server Approach}}
 
@@ -331,7 +356,6 @@ In this case the server will delete the data in the slot that has the server seq
 
 \end{itemize}
     
-
 \section{System Correctness}
 
 \end{document}
