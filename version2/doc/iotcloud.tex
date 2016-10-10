@@ -338,6 +338,50 @@ If more than 1 put request is made at the same time, the server is free to order
 \subsection{\textbf{Delete a slot}}
 In this case the server will delete the data in the slot that has the server sequence number that matches the server sequence number in the delete request.  The server could delay the delete if it wishes (if it has plenty of space for new slots).
 
+\section{\textbf{Data Structure Abstraction}}
+This section outlines the data structure abstraction that is provided to the IoT application.  It is similar to a hash table key-value store.
+
+Operations on the key-value store:
+\begin{itemize}
+    \item Put operation
+    \item Get operation
+    \item Check put status
+    \item Create New Key Operation. 
+\end{itemize}
+
+\subsection{\textbf{Put Operation}}
+This operation is described as follows:
+\begin{itemize}
+    \item Has the form:  put(Key-value-list, guard)
+    \item Updates the key-value pairs listed in the key-value list.
+    \item Has a boolean guard that is passed in that is able to read from keys that are associated with the same arbitrator as the keys being updated
+    \item Returns an ID for this put (Transaction ID) or an error code if put is formatted incorrectly.
+    \item Underlying action: Creates a transaction, creates a record and inserts that record in the data structure (doing deletes and other house keeping operations as needed).
+\end{itemize}
+
+\subsection{\textbf{Get Operation}}
+\begin{itemize}
+    \item Has the form:  get(key-name)
+    \item Gets the current value of a key, also returns a machine ID for the arbitrator of that key.
+    \item Underlying action:  Does a pull from the server and resolves the latest value for the specified key (as mentioned above).  Also does house keeping work like key rescue and sequence number notification as needed.
+\end{itemize}
+
+\subsection{\textbf{Check put status}}
+\begin{itemize}
+    \item Has the form of a callback.
+    \item Notifies the application of an aborted transaction.
+    \item Underlying action:  when an abort notification is received then the callback is called.  This is checked whenever this application makes changes to the data structure.
+\end{itemize}
+
+\subsection{\textbf{Create New Key Operation}}
+\begin{itemize}
+    \item Has the form:  createKey(key-name, machine-id)
+    \item Creates a new key with an arbitrator at a specific machine ID
+    \item Underlying action: Creates a new key notification, creates a record and inserts that record in the data structure (doing deletes and other house keeping operations as needed).
+\end{itemize}
+
+
+
 \section{\textbf{System Guarantees}}
 \begin{itemize}
     \item Server cannot view data inside records
