@@ -9,6 +9,8 @@ dist/
 bower_components
 test/bower_components
 
+# Ignoring those pesky .DS_Store files on mac
+.DS_Store
 
 # Joel Bandi says : Some tex dependencies i had to locally download ..please ignore this
 doc/README

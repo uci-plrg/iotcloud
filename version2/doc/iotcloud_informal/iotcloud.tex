@@ -400,6 +400,38 @@ This operation is described as follows:
 
 \end{itemize}
     
-\section{System Correctness}
+\section{\textbf{System Correctness}}
+The measures of correctness for the system are divided by context and the different system operations as follows:
+\begin{itemize}
+    \item Data Integrity and Authentication
+    \item Ordering of Records
+    \item Data Structure Functions
+\end{itemize}
+
+\subsection{\textbf{Data Integrity and Authentication}}
+The correctness of the cryptographic aspects of the data structure can be assumed provided that each record is encrypted with one of the client's key and the HMAC of each record does not indicate the data was tampered with. See section 2.7 for more details on how the data structure is verified.
+
+\subsection{\textbf{Ordering of Records}}
+The ordering of the records within the data structure is said to be correct if the total ordering derived from the records by the server sequence numbers does not conflict with the partial ordering derived from the vector clock.
+
+\subsection{\textbf{Data Structure Functions}}
+\subsubsection{\textbf{Put}}
+\begin{itemize}
+     \item From the client side the put operation is said to be correct if the function returns a valid transaction ID for a successful operation or an error code for an unsuccessful operation.
+     \item From the server side the put operation is correct if the key-value pair changes only when the guard condition evaluates to true. The server should reply with either a transaction ID or and error code depending on the guard condition???
+\end{itemize}
+
+\subsubsection{\textbf{Get}}
+\begin{itemize}
+     \item For the client the get operation is correct if it returns the value and arbitrator machine ID that corresponds with the input key. Or and error message if no key-value pair exists with that key??? In addition, if any housekeeping work is involved, the get operation must only rescue transactions with a live status. See section 2.10 for details on Live Status.
+     \item For the server a get operation is correct if the server returns a correctly ordered and untampered version of the data structure when the initial pull is done.
+\end{itemize}
+
+\subsubsection{\textbf{Create New Key}}
+\begin{itemize}
+     \item The client correctly created a new key if it inserts a properly formatted new key notification into the data structure with a valid arbitrator machine ID.
+     \item The server is said to have correctly added a new key if a new key-value pair with the indicated arbitrator machine ID is inserted into the data structure. Or if it returns an error message for an invalid arbitrator machine ID??? What about collisions???
+\end{itemize}
+
 
 \end{document}
