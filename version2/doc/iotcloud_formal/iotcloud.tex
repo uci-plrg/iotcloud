@@ -102,10 +102,6 @@ Delete slot is an operation that deletes all live slots that have server sequenc
 
 
 
-
-
-
-
 \section{\textbf{Client}}
 The data structure acts as a key store where key-value pairs can be read and set.
 The data structure exposes the following functions:
@@ -132,7 +128,7 @@ $kv_n$ is a key-value entry $\tuple{k_n,v_n} , k \in K$\\
 
 $tid_s = \tuple{mid_s,c_{mid_s}}$\\
 $guard_s = \tuple{\{kv_1, kv_2, ... ,kv_n | \exists mid \in MID, \forall n, kv_n[k] \in K_{mid}\},$ boolean condition using $ \{kv_1, kv_2, ... ,kv_n\}} $\\
-$transaction_s = \{mid_s,vc_{s_t} ,\{kv_1, kv_2,...kv_n | \exists mid \in MID, mid = guard_s[mid], \forall n, kv_n[k] \in K_{mid}\},guard_s\}$\\
+$transaction_s = \tuple{mid_s,vc_{s_t} ,\{kv_1, kv_2,...kv_n | \exists mid \in MID, mid = guard_s[mid], \forall n, kv_n[k] \in K_{mid}\},guard_s}$\\
 $commit_s = \tuple{tid_s,vc_s}$\\
 $abort_s = \tuple{tid_s,mid_s,vc_s}$\\
 $sequence_s = \tuple{rid_s, ssn_s}$\\
@@ -153,36 +149,14 @@ $record_s = \tuple{ssn_s,rd_s}$\\
 The following helper functions are needed:\\
 
 
-%Throw Error
+% Error
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
-\textbf{Throw Error:}
+\textbf{ Error:}
 \begin{algorithmic}[1]
 \Function{Error}{$msg$}
     \State $Print(msg)$
     \State $Halt()$
-\EndFunction
-\end{algorithmic}
-\end{varwidth}% 
-}
-
-%Error Message
-\begin{algorithmic}[1]
-\Procedure{Error}{$msg$}
-\State $Print(msg)$
-\State $Halt()$
-\EndProcedure
-\end{algorithmic}
-
-
-%Get Latest Data Structure From Server
-\noindent\fbox{%
-\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
-\textbf{Get  Latest Data Structure From Server}:
-\begin{algorithmic}[1]
-\Function{GetLatestDataStruct}{}
-    \State $largestSsn \gets $ Largest $ssn$ of all $ssn$ in $R$
-    \State $R \gets R \cup $ \Call{GetSlotServer}{$largestSsn + 1$}
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
@@ -208,10 +182,10 @@ The following helper functions are needed:\\
 \end{varwidth}% 
 }
 
-%Get rid For Record
+%Get rid of record
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
-\textbf{Get rid For Record}:
+\textbf{Get rid of record:}
 \begin{algorithmic}[1]
 \Function{GetRid}{$record_s$}
     \State $\tuple{ssn_s, \tuple{mid_s, \{c_{mid_1}, c_{mid_2}, ... , c_{mid_k}\}, hmac_s, payload_s}} \gets record_s$
@@ -220,6 +194,82 @@ The following helper functions are needed:\\
 \end{algorithmic}
 \end{varwidth}% 
 }
+
+%Get tid of transaction
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Get tid of transaction:}
+\begin{algorithmic}[1]
+\Function{GetTid}{$transaction_s$}
+    \State $\tuple{ssn_s,\{c_{mid_1}, c_{mid_2}, ... , c_{mid_k}\}, \{kv_1, kv_2,...kv_n\}, guard_s} \gets record_s$
+    \State \Return {$\tuple{mid_s, c_{mid_s}}$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+%Key Value Live
+%\noindent\fbox{%
+%\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Key Value Live:}
+\begin{algorithmic}[1]
+\Function{KeyValueLive}{$keyName_s, transaction_s$}
+    \State $API \gets \emptyset$   \Comment{Set of all Payload Items}
+    \State $AT \gets \emptyset$    \Comment{Set of all Payload Items that are transactions}
+    \State $AC \gets \emptyset$    \Comment{Set of all Payload Items that are commits}
+    \State $AA \gets \emptyset$    \Comment{Set of all Payload Items that are aborts}
+    \State $commitTrans = NULL$
+    \State $tid \gets $ \Call{GetTid}{$transaction_s$}\\
+
+    \ForAll{$record$ in $R$}
+        \State $API \gets API \cup$ \Call{GetPayloadItemsWithSSN}{record}
+    \EndFor\\
+    
+    \ForAll{$\tuple{ssn, payload}$ in $API$}
+        \If{$payload$ is a $transaction$}
+            \State $AT \gets AT \cup \{payload\}$
+        \ElsIf{$payload$ is a $commit$}
+            \State $AC \gets AC \cup \{payload\}$
+        \ElsIf{$payload$ is a $abort$}
+            \State $AA \gets AA \cup \{payload\}$
+        \EndIf
+    \EndFor\\
+    
+    \ForAll{$\tuple{tid',mid',vc'}$ in $AA$} \Comment{Has an abort}
+        \If{$tid' = tid$}
+            \State \Return{False}
+        \EndIf
+    \EndFor\\
+
+    \ForAll{$\tuple{tid',vc'}$ in $AC$} \Comment{Has a commit}
+        \If{$tid' = tid$}
+            \State $commitTrans \gets \tuple{tid',vc'}$
+            \State Break
+        \EndIf
+    \EndFor\\
+    
+    \If{$commitTrans = NULL$}   
+        \State \Return{True} \Comment{If transaction not yet committed then alive}
+    \EndIf\\
+    
+    \State $\tuple{tid_c, vc_c} \gets commitTrans$
+    \ForAll{$trans$ in $AT$}
+        \State $\{mid_t,vc_t ,\{\tuple{k_1, v_1}, \tuple{k_2, v_2},..., \tuple{k_k, v_k}\},guard_t\} \gets trans$
+        \If{$(trans \neq transaction_s) \land (keyName_s = k_n)$}
+            \ForAll{$\tuple{tid_c',vc_c'}$ in $AC$}
+                \If{$(tid_c = $ \Call{GetTid}{$trans$} $) \land (vc_c' > vc_c)$}
+                    \State \Return{False}
+                \EndIf
+            \EndFor
+        \EndIf
+    \EndFor\\
+    
+    \State \Return{True}
+    
+\EndFunction
+\end{algorithmic}
+%\end{varwidth}% 
+%}
 
 %Sequence Live
 \noindent\fbox{%
@@ -300,14 +350,32 @@ The following helper functions are needed:\\
 \textbf{Abort Live}:
 \begin{algorithmic}[1]
 \Function{AbortLive}{$abort_s$}
+    \State $API \gets \emptyset$   \Comment{Set of all Payload Items}
+    \State $tid \gets NULL$
     \State $\tuple{tid_s,mid_s,vc_s} \gets abort_s$\\
+
+    \ForAll{$record$ in $R$}
+        \State $API \gets API \cup$ \Call{GetPayloadItemsWithSSN}{record}
+    \EndFor\\
+    
+    \ForAll{$\tuple{ssn, payload}$ in $API$} \Comment{Transaction still in data structure}
+        \If{$payload$ is a $transaction$}
+            \State $tid \gets $\Call{GetTid}{$payload$}
+            \If{$tid = tid_s$}
+                \State Return{True}
+            \EndIf
+        \EndIf
+    \EndFor\\
+    
+    
+    
     \ForAll{record in R}
         \State $\tuple{ssn_s',\tuple{mid_s', vc_s', hmac_s', payload_s'}} \gets record$
         \If{$(mid_s'=mid_s) \land (vc_s' > vc_s)$}
-            \State \Return{True}
+            \State \Return{False}
         \EndIf
     \EndFor\\
-    \State \Return{False}
+    \State \Return{True}
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
@@ -383,6 +451,91 @@ The following helper functions are needed:\\
 \end{varwidth}% 
 }
 
+%Transaction Live
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Transaction Live:}
+\begin{algorithmic}[1]
+\Function{TransactionLive}{$transaction_s$}
+    \State $AA \gets \emptyset$    \Comment{Set of all Payload Items that are aborts}
+    \State $AC \gets \emptyset$    \Comment{Set of all Payload Items that are commits}
+    \State $API \gets \emptyset$   \Comment{Set of all Payload Items}
+    \State $tid \gets $ \Call{GetTid}{$transaction_s$}
+    \State $foundCommit \gets False$\\
+    
+    \ForAll{$record$ in $R$}
+        \State $API \gets API \cup$ \Call{GetPayloadItemsWithSSN}{record}
+    \EndFor\\
+    
+    \ForAll{$\tuple{ssn, payload}$ in $API$}
+        \If{$payload$ is a $abort$}
+            \State $AA \gets AA \cup \{payload\}$
+        \ElsIf{$payload$ is a $commit$}
+            \State $AC \gets AC \cup \{payload\}$
+        \EndIf
+    \EndFor\\
+    
+    \ForAll{$\tuple{tid',mid',vc'}$ in $AA$} \Comment{There is an abort}
+        \If{$tid' = tid$}
+            \State \Return{False}
+        \EndIf
+    \EndFor\\
+    
+    \ForAll{$\tuple{tid',vc'}$ in $AC$} \Comment{There is no commit}
+        \If{$tid' = tid$}
+            \State $foundCommit \gets True$
+            \State Break
+        \EndIf
+    \EndFor\\
+    
+    \If{$\lnot foundCommit$}
+        \State \Return{True}
+    \EndIf\\
+    
+    \State $\tuple{mid',vc' ,kvSet',guard'} \gets transaction_s$ \Comment{All Keys are dead}
+    \ForAll{$\tuple{k',v'}$ in $kvSet'$}
+        \If{\Call{KeyValueLive}{$k', transaction_s$}}
+            \State \Return{True}
+        \EndIf
+    \EndFor
+
+    \State \Return{False}
+
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+%Commit Live
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Commit Live:}
+\begin{algorithmic}[1]
+\Function{CommitLive}{$commit_s, ssn_s$}
+    \State $API \gets \emptyset$   \Comment{Set of all Payload Items}
+    \State $AT \gets \emptyset$    \Comment{Set of all Payload Items that are transaction}
+    \State $tid' \gets NULL$ 
+    \State $\tuple{tid, vc} \gets commit_s$ \\ 
+
+    \ForAll{$record$ in $R$}
+        \State $API \gets API \cup$ \Call{GetPayloadItemsWithSSN}{record}
+    \EndFor\\
+    
+    \ForAll{$\tuple{ssn, payload}$ in $API$}
+        \If{$payload$ is a $transaction$}
+            \State $tid' \gets$ \Call{GetTid}{$payload$}
+            \If{$tid' = tid$}
+                \State \Return{True}
+            \EndIf
+        \EndIf
+    \EndFor\\
+
+    \State \Return{False}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
 %Is Live
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
@@ -390,7 +543,7 @@ The following helper functions are needed:\\
 \begin{algorithmic}[1]
 \Function{IsLive}{$item_s, ssn_S$}
     \If{$item_s$ is a $tansaction$}
-        \State \Return{\Call{TransactionLive}{$item_s, ssn_s$}}
+        \State \Return{\Call{TransactionLive}{$item_s$}}
     
     \ElsIf{$item_s$ is a $commit$}
         \State \Return{\Call{CommitLive}{$item_s, ssn_s$}}
@@ -464,6 +617,41 @@ The following helper functions are needed:\\
 \end{varwidth}% 
 }
 
+%Rescue New Key
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Rescue New Key:}
+\begin{algorithmic}[1]
+\Function{RescueNewKey}{$newKeyPayload, ssn$}
+    \State $\tuple{k', vc', ssn', mid'} \gets newKeyPayload$
+    \State \Return{$\tuple{k', vc', ssn, mid'}$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+%Rescue Transaction
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Rescue New Key:}
+\begin{algorithmic}[1]
+\Function{RescueTransaction}{$transPayload, ssn$}
+    \State $KVRescue \gets \emptyset$
+    \State $\tuple{mid',vc', KVSet,guard_s} \gets transPayload$\\
+    
+    \ForAll{$\tuple{k,v}$ in $KVSet$}
+        \If{\Call{KeyValueLive}{$k, transPayload$}}
+            \State $KVRescue \gets KVRescue \cup \{\tuple{k,v}\}$
+        \EndIf
+    \EndFor\\
+    
+    \State \Return{$\tuple{mid',vc', KVRescue,guard_s}$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+
 %Rescue Payload Items
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
@@ -484,7 +672,13 @@ The following helper functions are needed:\\
     \State Sort $PIList$ by $ssn$ from lowest to highest\\
     
     \ForAll{$\tuple{ssn', payload'}$ in $PIList$}
-        \If{\Call{IsLive}{$payload', ssn'$} $\land$ \Call{getRandomBoolean}{ } }
+        \If{\Call{IsLive}{$payload', ssn'$} $\land$ \Call{getRandomBoolean}{ } }\\
+            
+            \If{$payload'$ is a $newkey$}
+                \State $payload' \gets $ \Call{RescueNewKey}{$payload'$}
+            \ElsIf{$payload'$ is a $transaction$}
+                \State $payload' \gets $ \Call{RescueTransaction}{$payload'$}
+            \EndIf\\
         
             \If{\Call{GetSize}{$payload'$} $ > SpaceRemaining$} \Comment{No more space for resuces in payload}
                 \State \Return{$payload_s$}
@@ -703,7 +897,7 @@ The following helper functions are needed:\\
         \ForAll{$record_2$ in $R[1:]$}
             \State $\tuple{ssn_2,rData_2} \gets record_2$
             \If{$ssn_2 = (ssn_1 + 1)$}
-                \State $didFindSsn \gets True$
+                \    State $didFindSsn \gets True$
                 \State Break
             \EndIf
         \EndFor
@@ -736,7 +930,7 @@ The following helper functions are needed:\\
     \State $\tuple{ssn, payload} \gets R[0]$ \Comment{Get first record in the sorted R}
     \If{$ssn > (oldestDeleteSsn + 1) $}
         \State \Call{Error}{Missing records}
-    \EndIf\\
+   \EndIf\\
     
     
     \ForAll{$mid$ in $MID$}
@@ -756,7 +950,8 @@ The following helper functions are needed:\\
             \State $didFindSsn \gets False$
             \ForAll{$c_2$ in $midClocks[1:]$}
                 \If{$c_2 = (c_1 + 1)$}
-                    \State $didFindClock\gets True$
+                    \State $didFindC
+ock\gets True$
                     \State Break
                 \EndIf
             \EndFor
@@ -773,25 +968,61 @@ The following helper functions are needed:\\
 %\end{varwidth}% 
 %}
 
+%Get Latest Data Structure From Server
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Get  Latest Data Structure From Server}:
+\begin{algorithmic}[1]
+\Function{GetLatestDataStruct}{}
+    \State $largestSsn \gets $ Largest $ssn$ of all $ssn$ in $R$
+    \State $R \gets R \cup $ \Call{GetSlotServer}{$largestSsn + 1$}
+    \State \Call{CheckDataStructForValidity}{ }
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+%Update Key Value Set
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Update Key Value Set:}
+\begin{algorithmic}[1]
+\Function{UpdateKVSet}{$currentKV, kvSet$}
+    \State $newKVSet \gets kvSet$
+    \State $foundKey \gets False$\\
+    
+    \ForAll{$\tuple{k,v}$ in $currentKV$}
+        \State $foundKey \gets False$\\
+        
+        \ForAll{$\tuple{k',v'}$ in $kvSet$}
+            \If{$k = k'$}
+                \State $foundKey \gets True$
+                \State Break
+            \EndIf
+        \EndFor\\
+        
+        \If{$\lnot foundKey$}
+            \State $newKVSet \gets newKVSet \cup \{\tuple{k,v}\}$
+        \EndIf
+    \EndFor
+    
+    \State \Return{$newKVSet$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
 
 
 
-\textbf{Transaction Live}:\\
-\textbf{Commit Live}:\\
-\textbf{Key Value Live}:\\
 
 
-%-Rescues
-%    - Need to Change Transaction sizes
-%    - Need to Change New Key ssn in transaction
-%-Gets
 %-Arbitration
 %   - Insert Commit
-%-Check Data Structure
-
 
 
 \subsection{\textbf{Create new key}}
+This operation creates a key and assigns an arbitrator to arbitrate on that new key.  In the case where more than one clients concurrently try to create the same new key, the client that inserted the newkey payload with the lowest ssn will be the client to generate the key, all other clients generation attempts would be invalid.
+
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
 \textbf{Create new key:}
@@ -862,10 +1093,86 @@ If by adding this transaction the data structure size exceeds the proposed max d
 }
 
 \subsection{\textbf{Get key-value pair}}
+This operation gets the latest key value pair from the data structure.  This is done by starting at the last known committed key value pairs then extrapolating into the future of uncommitted transactions till the transaction with the largest ssn is reached.  Everytime a new transaction is evaluated, it is evaluated against the current best guess of key value pairs based on the transactions up to the transaction being evaluated (by ssn).  This allows each client to "guess" what the latest value for a specified key will be even when the arbitrator has not stepped in yet to arbitrate.
 
+%\noindent\fbox{%
+%\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Get  Latest Data Structure From Server}:
+\begin{algorithmic}[1]
+\Function{GetValueForKey}{$keyName$}
+    \State $API \gets \emptyset$   \Comment{Set of all Payload Items}
+    \State $AT \gets \emptyset$    \Comment{Set of all Payload Items that are transactions}
+    \State $AC \gets \emptyset$    \Comment{Set of all Payload Items that are commits}
+    \State $AA \gets \emptyset$    \Comment{Set of all Payload Items that are aborts}
+    \State $kSet \gets \emptyset$ \Comment{Set of all key names in the system}
+    \State $tid \gets NULL$
+    \State $currentKV \gets \emptyset$\\
+    
+    \State \Call{GetLatestDataStruct}{ } \Comment{Update local version of data struct}\\
+    
+    \ForAll{$record$ in $R$}
+        \State $API \gets API \cup$ \Call{GetPayloadItemsWithSSN}{record}
+    \EndFor\\
+    
+    \ForAll{$\tuple{ssn, payload}$ in $API$}
+        \If{$payload$ is a $transaction$}
+            \State $AT \gets AT \cup \{\tuple{ssn,payload}\}$
+        \ElsIf{$payload$ is a $commit$}
+            \State $AC \gets AC \cup \{payload\}$
+        \ElsIf{$payload$ is a $abort$}
+            \State $AA \gets AA \cup \{payload\}$
+        \EndIf
+    \EndFor\\
+    
+    \State Sort $AT$ by ssn from oldest to newest\\
+    
+    \ForAll{$trans$ in $AT$} \Comment{Get the latest committed keys}
+        \State $\tuple{mid,vc ,kvSet,guard} \gets trans$\\
+    
+        \ForAll{$\tuple{k,v}$ in $kvSet$} \Comment{Get all key names in the system}
+            \State $kSet \gets kSet \cup \{k\}$
+        \EndFor\\
 
-
-
-
+        \If{$\lnot $\Call{TransactionLive}{$trans$}} \Comment{Only keep live transactions}
+            \State $AT \gets AT - \{trans\}$
+            \State Continue
+        \EndIf\\
+    
+        \State $tid \gets $ \Call{GetTid}{$trans$}
+        \ForAll{$com$ in $AC$}
+            \State $\tuple{tid', vc'} \gets com$
+            \If{$tid' = tid$}
+                \ForAll{$\tuple{k,v}$ in $kvSet$}
+                    \If{\Call{KeyValueLive}{$k,trans$}}
+                        \State $currentKV \gets currentKV \cup \{\tuple{k,v}\}$
+                    \EndIf
+                \EndFor\\
+                
+                \State $AT \gets AT - \{trans\}$ \Comment{No need for committed transactions}
+                \State Break
+            \EndIf
+        \EndFor
+    \EndFor\\
+    
+    \ForAll{$trans$ in $AT$} \Comment{Uncommitted ones only in order from lowest ssn to highest ssn}
+        \State $\tuple{mid,vc ,kvSet,guard} \gets trans$
+        \If{\Call{EvaluateGuard}{$guard, currentKV$}} \Comment{Check if will abort}
+            \State $currentKV \gets $\Call{UpdateKVSet}{$currentKV, kvSet$}
+        \EndIf
+    \EndFor\\
+    
+    
+    \ForAll{$\tuple{k,v}$ in $currentKV$} \Comment{Return the latest guessed value}
+        \If{$k = keyName$}
+            \State \Return{$v$}
+        \EndIf
+    \EndFor\\
+    
+    \State \Return{$NULL$} \Comment{Key was not present}
+    
+\EndFunction
+\end{algorithmic}
+%\end{varwidth}% 
+%}
 
 \end{document}
