@@ -42,13 +42,13 @@ $hmac_p$ is the HMAC value of the previous slot \\
 $hmac_c$ is the HMAC value of the current slot \\
 $Guard$ is a set of$ \tuple{k,v,$logical operator$}$ which can be evaluated to a boolean \\
 
-$trans$ is a transaction entry , $\tuple{seq, KV, Guard}$  \\
+$trans$ is a transaction entry , $\tuple{seq, id, KV, Guard}$  \\
 $lastmsg$ is a last message entry, $\tuple{seq, id}$ \\
 $qstate$ is a queue state entry, $\tuple{size}$ \\
 $colres$ is a collision resolution entry, $\tuple{id, seq_{old}, seq_{new}, true \lor false}$ \\
 $newkey$ is a new key entry, $\tuple{seq, k, id}$, $id$ is ID of arbitrator \\
 $commit$ is a commit transaction entry, $\tuple{seq_{trans},KV}$, id is id of arbitrator \\
-$abort$ is an abort transaction entry, $\tuple{seq_{abrt},seq_{trans},id_{trans}}$ \\
+$abort$ is an abort transaction entry, $\tuple{seq_{trans},id_{trans}}$ \\
 
 
 $de$ is a data entry that can one of: $trans$, $lastmsg$, $qstate$, $colres$, $newkey$, $commit$, $abort$ \\
@@ -192,6 +192,25 @@ Get all commits that are currently in the local block chain.  Iterate over all t
 \end{varwidth}% 
 }
 
+% Get all Transactions
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Get all Transactions:}\\
+Get all transactions that are currently in the local block chain.  Iterate over all the local slots and extract all the transactions from each slot.\\
+\begin{algorithmic}[1]
+\Function{GetTrans}{$ $}
+    \State $TransSet \gets \emptyset$ \Comment{Set of the trans}\\
+        
+    \LeftComment{Iterate over all the slots saved locally}
+    \ForAll{$\tuple{s_1', \tuple{seq_2',id',DE',hmac_p',hmac_c'}} \in LocalSlots$}
+        \State $TransSet \gets TransSet \cup \{c |c \in DE',c$is a $trans\}$
+    \EndFor
+    \State \Return{$TransSet$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
 % Get all aborts
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
@@ -225,6 +244,25 @@ Get all qstates that are currently in the local block chain.  Iterate over all t
         \State $QSet \gets QSet \cup \{c |c \in DE',c$is a $qstate\}$
     \EndFor
     \State \Return{$QSet$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+% Get all Last Messages States
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Get all last message data entrues:}\\
+Get all last msg that are currently in the local block chain.  Iterate over all the local slots and extract all the last msg from each slot.\\
+\begin{algorithmic}[1]
+\Function{GetLastMsg}{$ $}
+    \State $LMSet \gets \emptyset$ \Comment{Set of the last msg}\\
+        
+    \LeftComment{Iterate over all the slots saved locally}
+    \ForAll{$\tuple{s_1', \tuple{seq_2',id',DE',hmac_p',hmac_c'}} \in LocalSlots$}
+        \State $LMSet \gets LMSet \cup \{c |c \in DE',c$is a $lastmsg\}$
+    \EndFor
+    \State \Return{$LMSet$}
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
@@ -330,11 +368,11 @@ A new key data entry is always live.\\
 \textbf{Check Abort Live:}\\
 Check if an abort data entry is live or not.  Abort is dead if the device whos transaction was aborted sees the abort.  This is checked by seeing if that device inserted a slot into the block chain which has a sequence number that is larger than the aborts sequence number.\\
 \begin{algorithmic}[1]
-\Function{CheckAbortLive}{$abort_a$}
-    \State $\tuple{seq_{a_{abrt}}, seq_{a_{trans}},id_a} \gets abort_a$\\
+\Function{CheckAbortLive}{$abort_a, seq_a$}
+    \State $\tuple{seq_{a_{trans}},id_a} \gets abort_a$\\
     
     \LeftComment{The device whos transaction was aborted saw the abort}
-    \If{$\exists \tuple{id', seq'} \in LastSlot, id'=id_a \land seq' > seq_{a_{abrt}}$}
+    \If{$\exists \tuple{id', seq'} \in LastSlot, id'=id_a \land seq' > seq_a$}
         \State \Return{false}
     \EndIf
     \State \Return{True}    
@@ -347,10 +385,10 @@ Check if an abort data entry is live or not.  Abort is dead if the device whos t
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
 \textbf{Check Transaction Live:}\\
-A transaction is dead if there is an abort for that transaction or if there is a commit for that transaction or a transaction that came after this transaction.  Since transactions must be commited in order of there insertion, seeing a transaction that is commited and has a larger sequence number than the transaction in question means that the transaction in question was commited at some point.\\
+A transaction is dead if there is an abort for that transaction or if there is a commit for that a transaction that came after this transaction.  Since transactions must be commited in order of there insertion, seeing a transaction that is commited and has a larger sequence number than the transaction in question means that the transaction in question was commited at some point.\\
 \begin{algorithmic}[1]
 \Function{CheckTransLive}{$trans_a$}
-    \State $\tuple{seq_a, KV_a, Guard_a} \gets trans_a$
+    \State $\tuple{seq_a, id_a, KV_a, Guard_a} \gets trans_a$
     \State $AllCommits \gets$ \Call{GetCommits}{} \Comment{Get all the commits}
     \State $AllAborts \gets$ \Call{GetAborts}{} \Comment{Get all the aborts} \\
     
@@ -371,11 +409,11 @@ A transaction is dead if there is an abort for that transaction or if there is a
 \textbf{Check Live:}\\
 Checks if a data entry is live based on its type.\\
 \begin{algorithmic}[1]
-\Function{CheckLive}{$datentry$}
+\Function{CheckLive}{$datentry, seq$}
     \If{$datentry$ is a $commit$}
         \State \Return{\Call{CheckCommitLive}{$datentry$}}\
     \ElsIf{$datentry$ is a $abort$}
-        \State \Return{\Call{CheckAbortLive}{$datentry$}}\
+        \State \Return{\Call{CheckAbortLive}{$datentry, seq$}}\
     \ElsIf{$datentry$ is a $trans$}
         \State \Return{\Call{CheckTransLive}{$datentry$}}\
     \ElsIf{$datentry$ is a $lastmsg$}
@@ -404,7 +442,7 @@ Check if the slot has any live data entries in it. Do this by looking at all the
     \State $\tuple{s_1, \tuple{seq_2,id,DE,hmac_p,hmac_c}} \in LocalSlots$
     
     \ForAll{$datentry \in DE$}
-        \If{\Call{CheckLive}{$datentry$}} \Comment{an entry is alive}
+        \If{\Call{CheckLive}{$datentry, s_1$}} \Comment{an entry is alive}
             \State \Return{true}
         \EndIf
     \EndFor
@@ -469,7 +507,20 @@ Generate a queue state data entry.\\
 \end{varwidth}% 
 }
 
-% Generate Transaction
+% Create Abort
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Create Abort:}\\
+Generate a abort data entry.\\
+\begin{algorithmic}[1]
+\Function{CreateAbort}{$seq_a, id_a$}
+    \State \Return{$\tuple{seq_a, id_a}$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+% Create Transaction
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
 \textbf{Create Transaction:}\\
@@ -477,7 +528,20 @@ Generate a transaction data entry.\\
 \begin{algorithmic}[1]
 \Function{CreateTrans}{$pendingtrans_a, seq_a$}
     \State $\tuple{KV_a, Guard_a} \gets pendingtrans_a$
-    \State \Return{$\tuple{seq_a, KV_a, Guard_a}$}    
+    \State \Return{$\tuple{seq_a, LOCAL\_ID, KV_a, Guard_a}$}    
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+% Create Commit
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Create Commit:}\\
+Generate a commit data entry.\\
+\begin{algorithmic}[1]
+\Function{CreateCommit}{$seq_a,KV_a$}
+    \State \Return{$\tuple{seq_a,KV_a}$}
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
@@ -499,13 +563,11 @@ Checks if a data entry set has enough space for a new data entry to be inserted.
 \end{varwidth}% 
 }
 
-
-
 % Create Rescued Commit
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
 \textbf{Create Rescued Date Entry:}\\
-Generate the data entry rescued version of the entry.  For some data entry types such as commits, the entry is not rescued as is.  For commits only the key-value pairs that are most recent (no newer commit that has those key values in it).\\
+For commits only the key-value pairs that are most recent (no newer commit that has those key values in it).\\
 \begin{algorithmic}[1]
 \Function{CreateRescuedCommit}{$commit_a$}
     \State $AllCommits \gets $ \Call{GetCommits}{}
@@ -528,7 +590,6 @@ Generate the data entry rescued version of the entry.  For some data entry types
 \end{varwidth}% 
 }
 
-
 % Create Rescued Date Entry
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
@@ -542,12 +603,36 @@ Generate the data entry rescued version of the entry.  For some data entry types
     \EndIf
     
     \State \Return{$de_a$} \Comment{No Modification needed}
-
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
 }
 
+% Check and Create Last Message Data Entry
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Check and Create Last Message Data Entry:}\\
+Check if a last message entry needs to be created for this slot and if so create it.  The check is done by checking if there are any newer slots with the same id or if there is already a last message slot with a newer sequence number\\
+\begin{algorithmic}[1]
+\Function{CheckCreateLastMsgEntry}{$seq_a, id_a$}
+    \State $AllLastMsg \gets$ \Call{GetLastMsg}{}\\
+    
+    \LeftComment{Already Has one}
+    \If{$\exists  \tuple{seq', id'} \in AllLastMsg, id_a=id' \land seq'=seq_a$}
+        \State \Return{$\{\}$}\\
+    \EndIf\\
+    
+    \LeftComment{Not latest slot from that client}
+    \If{$\exists  \tuple{seq_1', \tuple{seq_2',id',DE',hmac_p',hmac_c'}} \in LocalSlots, id_a=id' \land seq_1'>seq_a$}
+        \State \Return{$\{\}$}\\
+    \EndIf\\
+    
+    
+    \State \Return{$\{\tuple{seq_a, id_a}\}$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
 
 % Mandatory Rescue
 \noindent\fbox{%
@@ -562,10 +647,11 @@ This rescue is mandatory before any types of data entries (excpet queue states) 
     \LeftComment{Check the least slots to rescue and live entries}
     \While{$cseq < (smallestseq + DEAD\_SLOT\_COUNT)$}
         \State $currentslot \gets s'$ such that $\tuple{s',DE'} \in LocalSlots \land s' = cseq$
-        \State $\tuple{seq', \tuple{seq_2',id',DE',hmac_p',hmac_c'}} \gets currentslot$\\
+        \State $\tuple{seq', \tuple{seq_2',id',DE',hmac_p',hmac_c'}} \gets currentslot$
+        \State $DE' \gets DE' \cup$ \Call{CheckCreateLastMsgEntry}{$seq', id'$} \Comment{Get the last message too if we need it}\\
         
         \ForAll{$de \in DE'$} \Comment{Iterate over all the entries}
-            \If{\Call{CheckLive}{$de$}} \Comment{data entry is live}
+            \If{\Call{CheckLive}{$de, cseq$}} \Comment{data entry is live}
                 \State $de \gets $ \Call{CreateRescuedEntry}{de} \Comment{Resize entry if needed}
                 \If{\Call{DEHasSpace}{$DE_a, de$}}
                     \State $DE_a \gets DE_a \cup de$ \Comment{Had enough space to add it}
@@ -586,14 +672,160 @@ This rescue is mandatory before any types of data entries (excpet queue states) 
 \end{varwidth}% 
 }
 
+% Optional Rescue
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Optional Rescue:}\\
+This rescue is not mandatory.  This is trying to fill the remaining portion of the slot with rescued data so that no space is wasted. If we encounter a data entry that does not fit move on to the next, maybe that one will fit.  Do this until we skipped too many live data entries\\
+\begin{algorithmic}[1]
+\Function{OptionalRescue}{$DE_a$}
+    \State $smallestseq \gets seq$ such that $\tuple{seq, DE}\in LocalSlots \land (\forall \tuple{seq', DE'} \in LocalSlots, seq \leq seq')$
+    \State $largestseq \gets seq$ such that $\tuple{seq, DE}\in LocalSlots \land (\forall \tuple{seq', DE'} \in LocalSlots, seq \geq seq')$
 
+    \State $numofskips \gets 0$
+    \State $cseq \gets smallestseq$\\
+    
+    \LeftComment{Check the least slots to rescue and live entries}
+    \While{$cseq < largestseq$}
+        \State $currentslot \gets s'$ such that $\tuple{s',DE'} \in LocalSlots \land s' = cseq$
+        \State $\tuple{seq', \tuple{seq_2',id',DE',hmac_p',hmac_c'}} \gets currentslot$\\
+        
+        \ForAll{$de \in DE'$} \Comment{Iterate over all the entries}
+            \If{\Call{CheckLive}{$de, cseq$}} \Comment{data entry is live}
+                \State $de \gets $ \Call{CreateRescuedEntry}{de} \Comment{Resize entry if needed}\\
+                
+                \If{$de \in DE_a$} \Comment{Already being rescued}
+                    \State Continue
+                \EndIf\\
+                
+                \If{\Call{DEHasSpace}{$DE_a, de$}}
+                    \State $DE_a \gets DE_a \cup de$ \Comment{Had enough space to add it}
+                \ElsIf{$numofskips \geq MAX\_RESCUE\_SKIPS$}
+                    \State \Return{$DE_a$}
+                \Else
+                    $numofskips \gets numofskips +1$
+                \EndIf
+            \EndIf
+        \EndFor\\
+        
+        \State $cseq \gets cseq+1$ \Comment{Move onto the next slot}
+    \EndWhile
+    
+    \State \Return{$DE_a$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+% Arbitrate
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Arbitrate:}\\
+\begin{algorithmic}[1]
+\Function{Arbitrate}{$DE_a$}
+    \State $AllCommits \gets$ \Call{GetCommits}{}
+    \State $AllTrans \gets$ \Call{GetTrans}{}
+    \State $LiveCommits \gets \{c| c\in AllCommits, $\Call{CheckCommitLive}{$c$}$\}$
+    \State $LiveTrans \gets \{t| t\in AllTrans, $\Call{CheckTransLive}{$t$}$\}$
+    \State $KV \gets \emptyset$
+    \State $lastcomseq \gets -1$
+    \State $CurrKV \gets \emptyset$
+    \State $DKV \gets \emptyset$
+    \State $KVTmp \gets \emptyset$\\
+    
+    \LeftComment{Get all the latest commits}
+    \ForAll{$\tuple{seq_{trans}',KV'} \in LiveCommits$}
+        \State $CurrKV \gets CUrrKV \cup KV'$
+    \EndFor\\
+    
+    \ForAll{$\tuple{seq_t, id_t, KV_t, Guard_t} \in LiveTrans$ ordered by $seq'$}    
+        \If{\Call{EvaluateGuard}{$Guard_t, CurrKV$}}
+            \State $abortde \gets $\Call{CreateAbort}{$seq_t, id_t$}
+            \LeftComment{No more space so we cant arbitrate any further}
+            \If($lnot$\Call{DeHasSpace}{$DE_a, abortde$})
+                \State \Return{$DE_a$}
+            \EndIf
+            \State $DE_a \gets DE_a \cup abortde$
+        \Else
+            \State $DKV \gets \{\tuple{k,v}| \tuple{k,v} \in KV \land \tuple{k',v'}\in KV_t \land k'=v'\}$
+            \State $KVTmp \gets (KV \setminus DKV) \cup KV'$
+            \State $DKV \gets \{\tuple{k,v}| \tuple{k,v} \in CurrKV \land \tuple{k',v'}\in KVTmp \land k'=v'\}$
+            \State $CurrKV \gets (CurrKV \setminus DKV) \cup KVTmp$
+            \State $commitde \gets $ \Call{CreateCommit}{$seq_t,KVTmp$}
+            
+            \If{$\lnot$ \Call{DeHasSpace}{$DE_a, commitde$}}
+                \If{$lastcomseq \neq -1$}
+                    \State $DE_a \gets DE_a \cup$ \Call{CreateCommit}{$lastcomseq,KV$}
+                \EndIf
+                \State \Return{$DE_a$}
+            \Else
+                \State $KV \gets KVTmp$
+                \State $lastcomseq \gets seq_t$
+            \EndIf
+        \EndIf
+    \EndFor
+    
+    \State $DE_a \gets DE_a \cup$ \Call{CreateCommit}{$lastcomseq,KV$}
+    \State \Return{$DE_a$}
+
+    
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+% Create New Slot
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Create New Slot:}\\
+Create a slot and encrypt it.\\
+\begin{algorithmic}[1]
+\Function{CreateNewSlot}{$seq_a, DE_a$}
+    \State $\tuple{seq, SDE} \gets \tuple{seq', SDE'}$ such that $\tuple{seq', SDE'}\in LocalSlots \land (\forall \tuple{seq'', DE''} \in LocalSlots, seq' \geq seq'')$
+    \State $\tuple{seq,id,DE,hmac_p,hmac_c} \gets SDE$\\
+    
+    \State $newhmac \gets $ \Call{GenerateHmac}{$seq_a, LOCAL\_ID, DE_a, hmac_p$}
+    \State $newSDE \gets \tuple{seq,LOCAL\_ID,DE_a,hmac_c,newhmac}$
+    \State $encryptnewSDE \gets $\Call{Encrypt}{newSDE}\\
+    
+    \State \Return{$\tuple{seq_a, encryptnewSDE}$}
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
+
+% Send Data to Server
+\noindent\fbox{%
+\begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Send Data to Server:}\\
+Send the data to the server.  If this fails then new slots will be returned by the server.\\
+\begin{algorithmic}[1]
+\Function{SendToServer}{$seq_a, DE_a, newsize_a$}
+    \LeftComment{Make the slot and try to send to server}
+    \State $newslot \gets $ \Call{CreateNewSlot}{$seq_a, DE_a$}
+    \State $\tuple{success, newslots} \gets$ \Call{PutSlot}{$seq_a, newslot, newsize_a$}\\
+    
+    \If{$success$}
+        \State $RejectedSlotList \gets \emptyset$
+        \State \Return{$\tuple{true, \{newslot\}}$}
+    \Else
+        \If{$|newslots| = 0$}
+            \State \Call{Error}{"Server rejected but did not send any slots"}
+        \EndIf
+        \State $RejectedSlotList \gets RejectedSlotList \cup \{seq_a\}$
+        \State \Return{$\tuple{false, newslots}$}
+    \EndIf\\
+\EndFunction
+\end{algorithmic}
+\end{varwidth}% 
+}
 
 
 % Try Insert Transaction
 \noindent\fbox{%
 \begin{varwidth}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
 \textbf{Try Insert Transaction:}\\
-Try to insert a transaction into the block chain.\\
+Try to insert a transaction into the block chain. Does resizing, rescues and insertion of other data entry types as needed. \\
 \begin{algorithmic}[1]
 \Function{TryInsertTransaction}{$pendingtrans_a, forceresize$}
     \State $DE \gets \emptyset$ \Comment{The data entries for this slot}
@@ -601,6 +833,7 @@ Try to insert a transaction into the block chain.\\
     \State $newsize \gets 0$
     \State $trans \gets$ \Call{CreateTrans}{$pendingtrans_a, seq$}
     \State $transinserted \gets false$
+    \State $slotstoinsert \gets \emptyset$\\
     
     \State $resize \gets $ \Call{ShouldResize}{ } \Comment{Check if we should resize}
     \State $resize \gets resize \lor forceresize$
@@ -609,13 +842,8 @@ Try to insert a transaction into the block chain.\\
         \State $DE \gets DE \cup \{$\Call{CreateQState}{$newsize$}$\}$
     \EndIf\\
     
-    
-    
-    
     %\If{$RejectedSlotList \neq \emptyset$}   
     %\EndIf
-    
-    % Arbitrate
     
     \State $DE \gets$ \Call{MandatoryRescue}{$DE$} \Comment{Round 1 of rescue}
     \If{$DE = NULL$}
@@ -623,12 +851,20 @@ Try to insert a transaction into the block chain.\\
         \State \Return{\Call{TryInsertTransaction}{$trans_a, true$}}
     \EndIf\\
     
+    \State $DE \gets $\Call{Arbitrate}{$DE$}\\
+    
     \If{\Call{DEHasSpace}{$DE, trans$}} \Comment{transaction fits}
         \State $DE \gets DE \cup trans$
         \State $transinserted \gets true$
-    \EndIf
+    \EndIf\\
     
+    \LeftComment{Rescue data to fill slot data entry section}
+    \State $DE \gets$ \Call{OptionalRescue}{$DE$}\\
     
+    \LeftComment{Send to server.}
+    \State $\tuple{sendsuccess, newslots} \gets $ \Call{SendToServer}{$seq, DE, newsize$}
+    
+    \State \Return{$transinserted \land success$} \Comment{Return if  succeeded or not}
     
 \EndFunction
 \end{algorithmic}
@@ -708,12 +944,9 @@ Commits the transaction into the block chain.  Keeps attempting to insert the tr
 \begin{algorithmic}[1]
 \Function{Transaction Commit}{$ $}
     \State $success \gets False$
-    
     \While{$\lnot success$}
-        \State $success \gets$
+        \State $success \gets$ \Call{TryInsertTransaction}{$PendingTrans, false$}
     \EndWhile
-    
-    
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
