@@ -1792,8 +1792,9 @@ Puts a guard transaction into the key value update.  A guard is a key value with
 Starts a transaction.  Clears out the key value pair update buffer.\\
 \begin{algorithmic}[1]
 \Function{TransactionStart}{$ $}
-    \LeftComment{Reset the key value update buffer}
-    \State $KVUpdate \gets \tuple{\emptyset, \emptyset}$
+    % \LeftComment{Reset the key value update buffer}
+    % \State $KVUpdate \gets \tuple{\emptyset, \emptyset}$
+    \State $PendingTrans \gets NULL$
 \EndFunction
 \end{algorithmic}
 \end{varwidth}% 
