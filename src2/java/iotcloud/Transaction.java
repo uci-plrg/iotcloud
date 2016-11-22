@@ -8,15 +8,20 @@ class Transaction extends Entry {
 
     private long seqnum;
     private long machineid;
-    private Set<KeyValue> keyValueUpdateSet;
+    private Set<KeyValue> keyValueUpdateSet = null;
     private Guard guard;
 
     public Transaction(Slot slot, long _seqnum, long _machineid, Set<KeyValue> _keyValueUpdateSet, Guard _guard) {
         super(slot);
         seqnum = _seqnum;
         machineid = _machineid;
-        keyValueUpdateSet = _keyValueUpdateSet;
-        guard = _guard;
+
+        for (KeyValue kv : _keyValueUpdateSet) {
+            KeyValue kvCopy = kv.getCopy();
+            keyValueUpdateSet.add(kvCopy);
+        }
+
+        guard = _guard.getCopy();
     }
 
     public long getMachineID() {
@@ -27,8 +32,13 @@ class Transaction extends Entry {
         return seqnum;
     }
 
+    public Set<KeyValue> getkeyValueUpdateSet() {
+        return keyValueUpdateSet;
+    }
+
+
     public byte getType() {
-        return Entry.TypeLastMessage;
+        return Entry.TypeTransaction;
     }
 
     public int getSize() {
@@ -52,6 +62,7 @@ class Transaction extends Entry {
         bb.putLong(seqnum);
         bb.putLong(machineid);
 
+        bb.putInt(keyValueUpdateSet.size());
         for (KeyValue kv : keyValueUpdateSet) {
             kv.encode(bb);
         }
@@ -65,7 +76,6 @@ class Transaction extends Entry {
         int numberOfKeys = bb.getInt();
 
         Set<KeyValue> kvSet = new HashSet<KeyValue>();
-
         for (int i = 0; i < numberOfKeys; i++) {
             KeyValue kv = KeyValue.decode(bb);
             kvSet.add(kv);
@@ -75,8 +85,6 @@ class Transaction extends Entry {
 
         return new Transaction(slot, seqnum, machineid, kvSet, guard);
     }
-
-
 
     public Entry getCopy(Slot s) {
         return new Transaction(s, seqnum, machineid, keyValueUpdateSet, guard);

@@ -7,13 +7,13 @@ import java.nio.ByteBuffer;
  * @version 1.0
  */
 
-class KeyValue /*extends Entry */ {
+class KeyValue { /*extends Entry */
 	private IoTString key;
 	private IoTString value;
 
 	public KeyValue(IoTString _key, IoTString _value) {
-		key=_key;
-		value=_value;
+		key = _key;
+		value = _value;
 	}
 
 	public IoTString getKey() {
@@ -25,10 +25,10 @@ class KeyValue /*extends Entry */ {
 	}
 
 	static KeyValue decode(ByteBuffer bb) {
-		int keylength=bb.getInt();
-		int valuelength=bb.getInt();
-		byte[] key=new byte[keylength];
-		byte[] value=new byte[valuelength];
+		int keylength = bb.getInt();
+		int valuelength = bb.getInt();
+		byte[] key = new byte[keylength];
+		byte[] value = new byte[valuelength];
 		bb.get(key);
 		bb.get(value);
 		return new KeyValue(IoTString.shallow(key), IoTString.shallow(value));
@@ -42,10 +42,14 @@ class KeyValue /*extends Entry */ {
 	}
 
 	public int getSize() {
-		return 2*Integer.BYTES+key.length()+value.length();
+		return 2 * Integer.BYTES + key.length() + value.length();
 	}
 
 	public String toString() {
 		return value.toString();
+	}
+
+	public KeyValue getCopy() {
+		return new KeyValue(key, value);
 	}
 }

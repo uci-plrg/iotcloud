@@ -98,4 +98,9 @@ class Guard {
         bb.get(expr);
         return new Guard(IoTString.shallow(expr));
     }
+
+    public Guard getCopy() {
+        return new Guard(IoTString.shallow(booleanExpression.internalBytes()));
+    }
+
 }

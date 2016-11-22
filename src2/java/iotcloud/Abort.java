@@ -10,12 +10,12 @@ import java.nio.ByteBuffer;
 
 
 class Abort extends Entry {
-	private long seqnum;
+	private long seqnumtrans;
 	private long machineid;
 
-	Abort(Slot slot, long _seqnum, long _machineid) {
+	Abort(Slot slot, long _seqnumtrans, long _machineid) {
 		super(slot);
-		seqnum=_seqnum;
+		seqnumtrans=_seqnumtrans;
 		machineid=_machineid;
 	}
 
@@ -23,19 +23,19 @@ class Abort extends Entry {
 		return machineid;
 	}
 
-	long getSequenceNumber() {
-		return seqnum;
+	long getTransSequenceNumber() {
+		return seqnumtrans;
 	}
 
 	static Entry decode(Slot slot, ByteBuffer bb) {
-		long seqnum=bb.getLong();
+		long seqnumtrans=bb.getLong();
 		long machineid=bb.getLong();
-		return new Abort(slot, seqnum, machineid);
+		return new Abort(slot, seqnumtrans, machineid);
 	}
 
 	void encode(ByteBuffer bb) {
 		bb.put(Entry.TypeAbort);
-		bb.putLong(seqnum);
+		bb.putLong(seqnumtrans);
 		bb.putLong(machineid);
 	}
 
@@ -48,6 +48,6 @@ class Abort extends Entry {
 	}
 
 	Entry getCopy(Slot s) {
-		return new Abort(s, seqnum, machineid);
+		return new Abort(s, seqnumtrans, machineid);
 	}
 }

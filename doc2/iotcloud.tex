@@ -1499,12 +1499,12 @@ This rescue is not mandatory.  This is trying to fill the remaining portion of t
         \EndIf\\
     
         \If{$\lnot$\Call{EvaluateGuard}{$Guard_t, CurrKV$}}
-            \State $abortde \gets $\Call{CreateAbort}{$seq_t, id_t$}
+            \State $abort_{de} \gets $\Call{CreateAbort}{$seq_t, id_t$}
             \LeftComment{No more space so we cant arbitrate any further}
-            \If($lnot$\Call{DeHasSpace}{$DE_a, abortde$})
+            \If($\lnot$\Call{DeHasSpace}{$DE_a, abort_{de}$})
                 \State \Return{$DE_a$}
             \EndIf
-            \State $DE_a \gets DE_a \cup abortde$
+            \State $DE_a \gets DE_a \cup abort_{de}$
         \Else
             \State $DKV \gets \{\tuple{k,v}| \tuple{k,v} \in KV \land \tuple{k',v'}\in KV_t \land k'=k\}$
             \State $KVTmp \gets (KV \setminus DKV) \cup KV'$
