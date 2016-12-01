@@ -14,6 +14,7 @@ class PendingTransaction {
 
     private Set<KeyValue> keyValueUpdateSet;
     private Guard guard;
+    private long arbitrator = -1;
 
     public PendingTransaction() {
         keyValueUpdateSet = new HashSet<KeyValue>();
@@ -39,6 +40,17 @@ class PendingTransaction {
         // Add the key to the hash set
         keyValueUpdateSet.add(newKV);
     }
+
+    public boolean checkArbitrator(long arb) {
+        if (arbitrator == -1) {
+            arbitrator = arb;
+            return true;
+        }
+
+        return arb == arbitrator;
+    }
+
+
 
     /**
      * Get the key value update set

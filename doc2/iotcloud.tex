@@ -1499,12 +1499,12 @@ This rescue is not mandatory.  This is trying to fill the remaining portion of t
         \EndIf\\
     
         \If{$\lnot$\Call{EvaluateGuard}{$Guard_t, CurrKV$}}
-            \State $abort_{de} \gets $\Call{CreateAbort}{$seq_t, id_t$}
+            \State $abortde \gets $\Call{CreateAbort}{$seq_t, id_t$}
             \LeftComment{No more space so we cant arbitrate any further}
-            \If($\lnot$\Call{DeHasSpace}{$DE_a, abort_{de}$})
+            \If($lnot$\Call{DeHasSpace}{$DE_a, abortde$})
                 \State \Return{$DE_a$}
             \EndIf
-            \State $DE_a \gets DE_a \cup abort_{de}$
+            \State $DE_a \gets DE_a \cup abortde$
         \Else
             \State $DKV \gets \{\tuple{k,v}| \tuple{k,v} \in KV \land \tuple{k',v'}\in KV_t \land k'=k\}$
             \State $KVTmp \gets (KV \setminus DKV) \cup KV'$
@@ -1847,7 +1847,7 @@ Creates a new key and specifies which machine ID is the arbitrator. If there is 
             \State \Return{$false$} \Comment{Key already created}
         \EndIf\\
     
-        \State $success \gets$ \Call{TryInsertNewKey}{$k_a, id_a$}
+        \State $success \gets$ \Call{TryInsertNewKey}{$k_a, id_a, false$}
     \EndWhile
     
     \State \Return{$true$} \Comment{If got here then insertion was correct}

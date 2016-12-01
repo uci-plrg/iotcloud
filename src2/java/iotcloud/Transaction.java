@@ -36,6 +36,9 @@ class Transaction extends Entry {
         return keyValueUpdateSet;
     }
 
+    public Guard getGuard() {
+        return guard;
+    }
 
     public byte getType() {
         return Entry.TypeTransaction;
