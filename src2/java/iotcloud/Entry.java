@@ -40,6 +40,18 @@ abstract class Entry implements Liveness {
 		byte type = bb.get();
 		switch (type) {
 
+		case TypeCommit:
+			return Commit.decode(slot, bb);
+
+		case TypeAbort:
+			return Abort.decode(slot, bb);
+
+		case TypeTransaction:
+			return Transaction.decode(slot, bb);
+
+		case TypeNewKey:
+			return NewKey.decode(slot, bb);
+
 		case TypeLastMessage:
 			return LastMessage.decode(slot, bb);
 

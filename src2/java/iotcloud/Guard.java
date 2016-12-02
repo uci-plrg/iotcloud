@@ -84,22 +84,40 @@ class Guard {
      *
      */
     public int getSize() {
+
+        if (booleanExpression == null) {
+            return Integer.BYTES;
+        }
+
         return Integer.BYTES + booleanExpression.length();
     }
 
     public void encode(ByteBuffer bb) {
-        bb.putInt(booleanExpression.length());
-        bb.put(booleanExpression.internalBytes());
+        if (booleanExpression == null) {
+            bb.putInt(0);
+        } else {
+            bb.putInt(booleanExpression.length());
+            bb.put(booleanExpression.internalBytes());
+        }
     }
 
     static Guard decode(ByteBuffer bb) {
         int exprLength = bb.getInt();
-        byte[] expr = new byte[exprLength];
-        bb.get(expr);
-        return new Guard(IoTString.shallow(expr));
+
+        if (exprLength != 0) {
+            byte[] expr = new byte[exprLength];
+            bb.get(expr);
+            return new Guard(IoTString.shallow(expr));
+        }
+        return new Guard(null);
     }
 
     public Guard getCopy() {
+
+        if (booleanExpression == null) {
+            return new Guard(null);
+        }
+
         return new Guard(IoTString.shallow(booleanExpression.internalBytes()));
     }
 

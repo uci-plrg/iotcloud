@@ -16,6 +16,8 @@ class Transaction extends Entry {
         seqnum = _seqnum;
         machineid = _machineid;
 
+        keyValueUpdateSet = new HashSet<KeyValue>();
+
         for (KeyValue kv : _keyValueUpdateSet) {
             KeyValue kvCopy = kv.getCopy();
             keyValueUpdateSet.add(kvCopy);
