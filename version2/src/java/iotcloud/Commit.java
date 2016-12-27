@@ -14,12 +14,15 @@ import java.util.Iterator;
 
 class Commit extends Entry {
 	private long seqnumtrans;
+	private long transarbitrator;
+
 	private Set<KeyValue> keyValueUpdateSet = null;
 
 
-	public Commit(Slot slot, long _seqnumtrans, Set<KeyValue> _keyValueUpdateSet) {
+	public Commit(Slot slot, long _seqnumtrans, long _transarbitrator, Set<KeyValue> _keyValueUpdateSet) {
 		super(slot);
 		seqnumtrans = _seqnumtrans;
+		transarbitrator = _transarbitrator;
 
 		keyValueUpdateSet = new HashSet<KeyValue>();
 
@@ -33,6 +36,10 @@ class Commit extends Entry {
 		return seqnumtrans;
 	}
 
+	public long getTransArbitrator() {
+		return transarbitrator;
+	}
+
 	public Set<KeyValue> getkeyValueUpdateSet() {
 		return keyValueUpdateSet;
 	}
@@ -42,7 +49,7 @@ class Commit extends Entry {
 	}
 
 	public int getSize() {
-		int size = Long.BYTES + Byte.BYTES; // seq id, entry type
+		int size = 2 * Long.BYTES + Byte.BYTES; // seq id, entry type
 		size += Integer.BYTES; // number of KV's
 
 		// Size of each KV
@@ -55,6 +62,7 @@ class Commit extends Entry {
 
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		long seqnumtrans = bb.getLong();
+		long transarbitrator = bb.getLong();
 		int numberOfKeys = bb.getInt();
 
 		Set<KeyValue> kvSet = new HashSet<KeyValue>();
@@ -63,12 +71,14 @@ class Commit extends Entry {
 			kvSet.add(kv);
 		}
 
-		return new Commit(slot, seqnumtrans, kvSet);
+		return new Commit(slot, seqnumtrans, transarbitrator, kvSet);
 	}
 
 	public void encode(ByteBuffer bb) {
 		bb.put(Entry.TypeCommit);
 		bb.putLong(seqnumtrans);
+		bb.putLong(transarbitrator);
+
 		bb.putInt(keyValueUpdateSet.size());
 
 		for (KeyValue kv : keyValueUpdateSet) {
@@ -78,13 +88,15 @@ class Commit extends Entry {
 
 	public Entry getCopy(Slot s) {
 		// System.out.println("Commit Rescued:  " + this);  // TODO remove
-		return new Commit(s, seqnumtrans, keyValueUpdateSet);
+		return new Commit(s, seqnumtrans, transarbitrator, keyValueUpdateSet);
 	}
 
-	public void updateLiveKeys(Set<KeyValue> kvSet) {
+	public Set<KeyValue> updateLiveKeys(Set<KeyValue> kvSet) {
 
 		if (!this.isLive())
-			return;
+			return new HashSet<KeyValue>();
+
+		Set<KeyValue> toDelete = new HashSet<KeyValue>();
 
 		for (KeyValue kv1 : kvSet) {
 			for (Iterator<KeyValue> i = keyValueUpdateSet.iterator(); i.hasNext();) {
@@ -92,6 +104,7 @@ class Commit extends Entry {
 
 				if (kv1.getKey().equals(kv2.getKey())) {
 					// keyValueUpdateSet.remove(kv2);
+					toDelete.add(kv2);
 					i.remove();
 					break;
 				}
@@ -102,5 +115,7 @@ class Commit extends Entry {
 			// System.out.println("Killed Commit:  " + this); // TODO remove
 			this.setDead();
 		}
+
+		return toDelete;
 	}
 }

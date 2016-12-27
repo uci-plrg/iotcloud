@@ -2,6 +2,7 @@ package iotcloud;
 
 import java.util.Set;
 import java.util.HashSet;
+import java.util.Collection;
 import java.nio.ByteBuffer;
 
 import javax.script.ScriptEngine;
@@ -52,7 +53,7 @@ class Guard {
      * Evaluate the guard expression for a given set of key value pairs.
      *
      */
-    public boolean evaluate(Set<KeyValue> kvSet) throws ScriptException, NullPointerException {
+    public boolean evaluate(Collection<KeyValue> kvSet) throws ScriptException, NullPointerException {
 
         // There are no conditions to evaluate
         if (booleanExpression == null) {

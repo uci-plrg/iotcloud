@@ -12,42 +12,52 @@ import java.nio.ByteBuffer;
 class Abort extends Entry {
 	private long seqnumtrans;
 	private long machineid;
+	private long transarbitrator;
 
-	Abort(Slot slot, long _seqnumtrans, long _machineid) {
+
+	public Abort(Slot slot, long _seqnumtrans, long _machineid, long _transarbitrator) {
 		super(slot);
-		seqnumtrans=_seqnumtrans;
-		machineid=_machineid;
+		seqnumtrans = _seqnumtrans;
+		machineid = _machineid;
+		transarbitrator = _transarbitrator;
 	}
 
-	long getMachineID() {
+	public long getMachineID() {
 		return machineid;
 	}
 
-	long getTransSequenceNumber() {
+	public long getTransSequenceNumber() {
 		return seqnumtrans;
 	}
 
-	static Entry decode(Slot slot, ByteBuffer bb) {
-		long seqnumtrans=bb.getLong();
-		long machineid=bb.getLong();
-		return new Abort(slot, seqnumtrans, machineid);
+	public long getTransArbitrator() {
+		return transarbitrator;
 	}
 
-	void encode(ByteBuffer bb) {
+
+	static Entry decode(Slot slot, ByteBuffer bb) {
+		long seqnumtrans = bb.getLong();
+		long machineid = bb.getLong();
+		long transarbitrator = bb.getLong();
+		return new Abort(slot, seqnumtrans, machineid, transarbitrator);
+	}
+
+	public void encode(ByteBuffer bb) {
 		bb.put(Entry.TypeAbort);
 		bb.putLong(seqnumtrans);
 		bb.putLong(machineid);
+		bb.putLong(transarbitrator);
 	}
 
-	int getSize() {
-		return (2 * Long.BYTES) + Byte.BYTES;
+	public int getSize() {
+		return (3 * Long.BYTES) + Byte.BYTES;
 	}
 
-	byte getType() {
+	public byte getType() {
 		return Entry.TypeAbort;
 	}
 
-	Entry getCopy(Slot s) {
-		return new Abort(s, seqnumtrans, machineid);
+	public Entry getCopy(Slot s) {
+		return new Abort(s, seqnumtrans, machineid, transarbitrator);
 	}
 }

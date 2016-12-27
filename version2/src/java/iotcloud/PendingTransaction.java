@@ -57,7 +57,9 @@ class PendingTransaction {
         return arb == arbitrator;
     }
 
-
+    public long getArbitrator() {
+        return arbitrator;
+    }
 
     /**
      * Get the key value update set
