@@ -87,7 +87,6 @@ class Commit extends Entry {
 	}
 
 	public Entry getCopy(Slot s) {
-		// System.out.println("Commit Rescued:  " + this);  // TODO remove
 		return new Commit(s, seqnumtrans, transarbitrator, keyValueUpdateSet);
 	}
 
@@ -103,7 +102,6 @@ class Commit extends Entry {
 				KeyValue kv2 = i.next();
 
 				if (kv1.getKey().equals(kv2.getKey())) {
-					// keyValueUpdateSet.remove(kv2);
 					toDelete.add(kv2);
 					i.remove();
 					break;
@@ -112,7 +110,6 @@ class Commit extends Entry {
 		}
 
 		if (keyValueUpdateSet.size() == 0) {
-			// System.out.println("Killed Commit:  " + this); // TODO remove
 			this.setDead();
 		}
 

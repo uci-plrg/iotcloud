@@ -204,7 +204,6 @@ class Slot implements Liveness {
 	void decrementLiveCount() {
 		livecount--;
 		if (livecount == 0) {
-			// System.out.println("Slot Set Dead"); // TODO: remove
 			table.decrementLiveCount();
 		}
 	}

@@ -106,7 +106,7 @@ class CloudComm {
 			int responsecode = http.getResponseCode();
 			if (responsecode != HttpURLConnection.HTTP_OK) {
 				// TODO: Remove this print
-				System.out.println(responsecode);
+				// System.out.println(responsecode);
 				throw new Error("Invalid response");
 			}
 		} catch (Exception e) {
