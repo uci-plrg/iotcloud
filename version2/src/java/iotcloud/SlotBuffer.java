@@ -33,6 +33,7 @@ class SlotBuffer {
 	void resize(int newsize) {
 		if (newsize == (array.length - 1))
 			return;
+
 		Slot[] newarray = new Slot[newsize + 1];
 		int currsize = size();
 		int index = tail;

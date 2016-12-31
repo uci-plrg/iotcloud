@@ -9,16 +9,13 @@ import java.lang.NullPointerException;
 
 class PendingTransaction {
 
-    static final byte Equal = Guard.Equal;
-    static final byte NotEqual = Guard.NotEqual;
-
-    private Set<KeyValue> keyValueUpdateSet;
-    private Guard guard;
+    private Set<KeyValue> keyValueUpdateSet = null;
+    private Set<KeyValue> keyValueGuardSet = null;
     private long arbitrator = -1;
 
     public PendingTransaction() {
         keyValueUpdateSet = new HashSet<KeyValue>();
-        guard = new Guard();
+        keyValueGuardSet = new HashSet<KeyValue>();
     }
 
     /**
@@ -48,6 +45,20 @@ class PendingTransaction {
         keyValueUpdateSet.add(newKV);
     }
 
+
+    /**
+     * Add a new key value to the guard set
+     *
+     */
+    public void addKVGuard(KeyValue newKV) {
+        // Add the key to the hash set
+        keyValueGuardSet.add(newKV);
+    }
+
+    /**
+     * Checks if the arbitrator is the same
+     *
+     */
     public boolean checkArbitrator(long arb) {
         if (arbitrator == -1) {
             arbitrator = arb;
@@ -57,6 +68,10 @@ class PendingTransaction {
         return arb == arbitrator;
     }
 
+    /**
+     * Get the transaction arbitrator
+     *
+     */
     public long getArbitrator() {
         return arbitrator;
     }
@@ -69,45 +84,12 @@ class PendingTransaction {
         return keyValueUpdateSet;
     }
 
-    /**
-    * Get the guard
-    *
-    */
-    public Guard getGuard() {
-        return guard;
-    }
 
     /**
-     * Add a guard to this transaction
-     *
-     */
-    public void addGuard(Guard _guard) {
-        guard = _guard;
-    }
-
-    /**
-     * Evaluate the guard expression for a given transaction using a set of key value pairs.
-     *
-     */
-    public boolean evaluate(Set<KeyValue> kvSet) throws ScriptException, NullPointerException {
-
-        // Evaluate the guard using the current KV Set
-        return guard.evaluate(kvSet);
-    }
-
-    /**
-     * Add a boolean expression to the guard.
-     *
-     */
-    public void setGuardExpression(String expr) {
-        guard.setGuardExpression(expr);
-    }
-
-    /**
-     * Trampoline static method.
-     *
-     */
-    public static String createExpression(IoTString keyName, IoTString keyValue, byte op) {
-        return Guard.createExpression(keyName, keyValue, op);
+       * Get the key value update set
+       *
+       */
+    public Set<KeyValue> getKVGuard() {
+        return keyValueGuardSet;
     }
 }

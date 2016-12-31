@@ -90,7 +90,7 @@ class CloudComm {
 		return new URL(urlstr);
 	}
 
-	public void setSalt() {
+	public void setSalt() throws ServerException{
 		try {
 			salt = new byte[SALT_SIZE];
 			random.nextBytes(salt);
@@ -111,7 +111,7 @@ class CloudComm {
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
-			throw new Error("Failed setting salt");
+			throw new ServerException("Failed setting salt");
 		}
 		initCrypt();
 	}
@@ -137,7 +137,7 @@ class CloudComm {
 	 * numbers.
 	 */
 
-	Slot[] putSlot(Slot slot, int max) {
+	Slot[] putSlot(Slot slot, int max)  throws ServerException{
 		try {
 			if (salt == null) {
 				getSalt();
@@ -172,16 +172,17 @@ class CloudComm {
 				throw new Error("Bad response to putslot");
 		} catch (Exception e) {
 			e.printStackTrace();
-			throw new Error("putSlot failed");
+			throw new ServerException("putSlot failed");
 		}
 	}
+
 
 	/**
 	 * Request the server to send all slots with the given
 	 * sequencenumber or newer.
 	 */
 
-	Slot[] getSlots(long sequencenumber) {
+	Slot[] getSlots(long sequencenumber) throws ServerException {
 		try {
 			if (salt == null) {
 				getSalt();
@@ -205,7 +206,7 @@ class CloudComm {
 				return processSlots(dis);
 		} catch (Exception e) {
 			e.printStackTrace();
-			throw new Error("getSlots failed");
+			throw new ServerException("getSlots failed");
 		}
 	}
 
