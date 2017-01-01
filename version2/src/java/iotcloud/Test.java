@@ -8,7 +8,7 @@ package iotcloud;
 
 public class Test {
 
-	public static final  int NUMBER_OF_TESTS = 1000;
+	public static final  int NUMBER_OF_TESTS = 15;
 
 	public static void main(String[] args)  throws ServerException {
 		if (args[0].equals("2")) {
@@ -23,12 +23,11 @@ public class Test {
 			test6();
 		} else if (args[0].equals("7")) {
 			test7();
+		} else if (args[0].equals("8")) {
+			test8();
+		} else if (args[0].equals("9")) {
+			test9();
 		}
-		// else if (args[0].equals("8")) {
-		// 	test8();
-		// } else if (args[0].equals("9")) {
-		// 	test9();
-		// }
 	}
 
 	// static void test9()  throws ServerException {
@@ -672,6 +671,632 @@ public class Test {
 	// 		System.out.println("No Errors Found...");
 	// 	}
 	// }
+
+	static void test9()  {
+
+		boolean foundError = false;
+
+		// Setup the 2 clients
+		Table t1 = new Table("http://127.0.0.1/test.iotcloud/", "reallysecret", 321);
+
+		while (true) {
+			try {
+				t1.initTable();
+				break;
+			} catch (Exception e) {}
+		}
+
+		Table t2 = new Table("http://127.0.0.1/test.iotcloud/", "reallysecret", 351);
+
+		while (true) {
+			try {
+				t2.update();
+				break;
+			} catch (Exception e) {}
+		}
+
+		// Make the Keys
+		System.out.println("Setting up keys");
+		for (int i = 0; i < 4; i++) {
+			String a = "a" + i;
+			String b = "b" + i;
+			String c = "c" + i;
+			String d = "d" + i;
+			IoTString ia = new IoTString(a);
+			IoTString ib = new IoTString(b);
+			IoTString ic = new IoTString(c);
+			IoTString id = new IoTString(d);
+			while (true) {
+				try {
+					t1.createNewKey(ia, 321);
+					break;
+				} catch (Exception e) {}
+			}
+
+			while (true) {
+				try {
+					t1.createNewKey(ib, 351);
+					break;
+				} catch (Exception e) {}
+			}
+
+			while (true) {
+				try {
+					t2.createNewKey(ic, 321);
+					break;
+				} catch (Exception e) {}
+			}
+
+			while (true) {
+				try {
+					t2.createNewKey(id, 351);
+					break;
+				} catch (Exception e) {}
+			}
+		}
+
+		// Do Updates for the keys
+		System.out.println("Setting Key-Values...");
+
+		System.out.println("Setting b...");
+		for (int t = 0; t < NUMBER_OF_TESTS; t++) {
+			for (int i = 0; i < 4; i++) {
+				String keyB = "b" + i;
+				String valueB = "b" + (i + t);
+
+				IoTString iKeyB = new IoTString(keyB);
+				IoTString iValueB = new IoTString(valueB);
+
+				try {
+					t1.startTransaction();
+					t1.getSpeculativeAtomic(iKeyB);
+					t1.addKV(iKeyB, iValueB);
+					t1.commitTransaction();
+					System.out.println("Server Success");
+				} catch (Exception e) {
+					System.out.println("Server Fail");
+				}
+
+			}
+		}
+
+		System.out.println("Checking b");
+		for (int i = 0; i < 4; i++) {
+
+			String keyB = "b" + i;
+			String valueB = "b" + (i + NUMBER_OF_TESTS - 1);
+			IoTString iKeyB = new IoTString(keyB);
+			IoTString iValueB = new IoTString(valueB);
+
+			IoTString testValB1 = t1.getSpeculative(iKeyB);
+			IoTString testValB2 = t2.getSpeculative(iKeyB);
+
+			if ((testValB1 == null) || (testValB1.equals(iValueB) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyB + "    " + testValB1);
+				foundError = true;
+			}
+
+			if ((testValB2 != null)) {
+				System.out.println("Key-Value t2 incorrect: " + keyB + "    " + testValB2);
+				foundError = true;
+			}
+		}
+
+		System.out.println("Setting c...");
+		for (int t = 0; t < NUMBER_OF_TESTS; t++) {
+			for (int i = 0; i < 4; i++) {
+				String keyC = "c" + i;
+				String valueC = "c" + (i + t);
+
+				IoTString iKeyC = new IoTString(keyC);
+				IoTString iValueC = new IoTString(valueC);
+
+				try {
+					t2.startTransaction();
+					t2.getSpeculativeAtomic(iKeyC);
+					t2.addKV(iKeyC, iValueC);
+					t2.commitTransaction();
+					System.out.println("Server Success");
+				} catch (Exception e) {
+					System.out.println("Server Fail");
+				}
+
+			}
+		}
+
+		System.out.println("Checking c");
+		for (int i = 0; i < 4; i++) {
+			String keyC = "c" + i;
+			String valueC = "c" + (i + NUMBER_OF_TESTS - 1);
+			IoTString iKeyC = new IoTString(keyC);
+			IoTString iValueC = new IoTString(valueC);
+
+			IoTString testValC1 = t1.getSpeculative(iKeyC);
+			IoTString testValC2 = t2.getSpeculative(iKeyC);
+
+			if ((testValC1 != null)) {
+				System.out.println("Key-Value t1 incorrect: " + keyC + "   " + testValC1);
+				foundError = true;
+			}
+
+			if ((testValC2 == null) || (testValC2.equals(iValueC) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyC + "   " + testValC2);
+				foundError = true;
+			}
+		}
+
+		System.out.println("Setting a and b...");
+		for (int t = 0; t < NUMBER_OF_TESTS; t++) {
+			for (int i = 0; i < 4; i++) {
+				String keyA = "a" + i;
+				String keyD = "d" + i;
+				String valueA = "a" + (i + t);
+				String valueD = "d" + (i + t);
+
+				IoTString iKeyA = new IoTString(keyA);
+				IoTString iKeyD = new IoTString(keyD);
+				IoTString iValueA = new IoTString(valueA);
+				IoTString iValueD = new IoTString(valueD);
+
+				try {
+					t1.startTransaction();
+					t1.addKV(iKeyA, iValueA);
+					t1.commitTransaction();
+					System.out.println("Server Success");
+
+				} catch (Exception e) {
+					System.out.println("Server Fail");
+				}
+
+				try {
+					t2.startTransaction();
+					t2.addKV(iKeyD, iValueD);
+					t2.commitTransaction();
+					System.out.println("Server Success");
+
+				} catch (Exception e) {
+					System.out.println("Server Fail");
+				}
+
+			}
+		}
+
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+		System.out.println("Updating Clients...");
+
+		try {
+			Thread.sleep(3000);
+		} catch (Exception e) {
+
+		}
+
+		System.out.println("Updating Clients... T1   first");
+		while (true) {
+			try {
+				t1.update();
+				break;
+			} catch (Exception e) {
+				e.printStackTrace();
+				System.out.println("Fail");
+			}
+		}
+
+		System.out.println("Updating Clients... T2   first");
+		while (true) {
+			try {
+				t2.update();
+				break;
+			} catch (Exception e) {
+				System.out.println("Fail");
+			}
+		}
+
+		System.out.println("Updating Clients... T1   second");
+		while (true) {
+			try {
+				t1.update();
+				break;
+			} catch (Exception e) {
+				System.out.println("Fail");
+			}
+		}
+
+		System.out.println("Updating Clients... T2  second");
+		while (true) {
+			try {
+				t2.update();
+				break;
+			} catch (Exception e) {
+				System.out.println("Fail");
+			}
+		}
+
+		System.out.println("Checking Key-Values...");
+		for (int i = 0; i < 4; i++) {
+
+			String keyA = "a" + i;
+			String keyB = "b" + i;
+			String keyC = "c" + i;
+			String keyD = "d" + i;
+			String valueA = "a" + (i + NUMBER_OF_TESTS - 1);
+			String valueB = "b" + (i + NUMBER_OF_TESTS - 1);
+			String valueC = "c" + (i + NUMBER_OF_TESTS - 1);
+			String valueD = "d" + (i + NUMBER_OF_TESTS - 1);
+
+			IoTString iKeyA = new IoTString(keyA);
+			IoTString iKeyB = new IoTString(keyB);
+			IoTString iKeyC = new IoTString(keyC);
+			IoTString iKeyD = new IoTString(keyD);
+			IoTString iValueA = new IoTString(valueA);
+			IoTString iValueB = new IoTString(valueB);
+			IoTString iValueC = new IoTString(valueC);
+			IoTString iValueD = new IoTString(valueD);
+
+
+			IoTString testValA1 = t1.getCommitted(iKeyA);
+			IoTString testValB1 = t1.getCommitted(iKeyB);
+			IoTString testValC1 = t1.getCommitted(iKeyC);
+			IoTString testValD1 = t1.getCommitted(iKeyD);
+
+			IoTString testValA2 = t2.getCommitted(iKeyA);
+			IoTString testValB2 = t2.getCommitted(iKeyB);
+			IoTString testValC2 = t2.getCommitted(iKeyC);
+			IoTString testValD2 = t2.getCommitted(iKeyD);
+
+			if ((testValA1 == null) || (testValA1.equals(iValueA) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyA + "    " + testValA1 + "    " + iValueA);
+				foundError = true;
+			}
+
+			if ((testValB1 == null) || (testValB1.equals(iValueB) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyB + "    " + testValB1 + "    " + iValueB);
+				foundError = true;
+			}
+
+			if ((testValC1 == null) || (testValC1.equals(iValueC) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyC + "    " + testValC1 + "    " + iValueC);
+				foundError = true;
+			}
+
+			if ((testValD1 == null) || (testValD1.equals(iValueD) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyD + "    " + testValD1 + "    " + iValueD);
+				foundError = true;
+			}
+
+			if ((testValA2 == null) || (testValA2.equals(iValueA) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyA + "    " + testValA2 + "    " + iValueA);
+				foundError = true;
+			}
+
+			if ((testValB2 == null) || (testValB2.equals(iValueB) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyB + "    " + testValB2 + "    " + iValueB);
+				foundError = true;
+			}
+
+			if ((testValC2 == null) || (testValC2.equals(iValueC) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyC + "    " + testValC2 + "    " + iValueC);
+				foundError = true;
+			}
+
+			if ((testValD2 == null) || (testValD2.equals(iValueD) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyD + "    " + testValD2 + "    " + iValueD);
+				foundError = true;
+			}
+		}
+
+		if (foundError) {
+			System.out.println("Found Errors...");
+		} else {
+			System.out.println("No Errors Found...");
+		}
+	}
+
+	static void test8() {
+		boolean foundError = false;
+
+
+		// Setup the 2 clients
+		Table t1 = new Table("http://127.0.0.1/test.iotcloud/", "reallysecret", 321);
+		while (true) {
+			try {
+				t1.initTable();
+				break;
+			} catch (Exception e) {}
+		}
+
+		Table t2 = new Table("http://127.0.0.1/test.iotcloud/", "reallysecret", 351);
+		while (true) {
+			try {
+				t2.update();
+				break;
+			} catch (Exception e) {}
+		}
+
+		// Make the Keys
+		System.out.println("Setting up keys");
+		for (int i = 0; i < NUMBER_OF_TESTS; i++) {
+			System.out.println(i);
+
+			String a = "a" + i;
+			String b = "b" + i;
+			String c = "c" + i;
+			String d = "d" + i;
+			IoTString ia = new IoTString(a);
+			IoTString ib = new IoTString(b);
+			IoTString ic = new IoTString(c);
+			IoTString id = new IoTString(d);
+
+			while (true) {
+				try {
+					t1.createNewKey(ia, 321);
+					break;
+				} catch (Exception e) {}
+			}
+
+			while (true) {
+				try {
+					t1.createNewKey(ib, 351);
+					break;
+				} catch (Exception e) {}
+			}
+
+			while (true) {
+				try {
+					t2.createNewKey(ic, 321);
+					break;
+				} catch (Exception e) {}
+			}
+
+			while (true) {
+				try {
+					t2.createNewKey(id, 351);
+					break;
+				} catch (Exception e) {}
+			}
+		}
+
+		// Do Updates for the keys
+		System.out.println("Setting Key-Values...");
+		for (int i = 0; i < NUMBER_OF_TESTS; i++) {
+			System.out.println(i);
+			String keyA = "a" + i;
+			String keyB = "b" + i;
+			String keyC = "c" + i;
+			String keyD = "d" + i;
+			String valueA = "a" + i;
+			String valueB = "b" + i;
+			String valueC = "c" + i;
+			String valueD = "d" + i;
+
+			IoTString iKeyA = new IoTString(keyA);
+			IoTString iKeyB = new IoTString(keyB);
+			IoTString iKeyC = new IoTString(keyC);
+			IoTString iKeyD = new IoTString(keyD);
+			IoTString iValueA = new IoTString(valueA);
+			IoTString iValueB = new IoTString(valueB);
+			IoTString iValueC = new IoTString(valueC);
+			IoTString iValueD = new IoTString(valueD);
+
+
+			String keyAPrev = "a" + (i - 1);
+			String keyBPrev = "b" + (i - 1);
+			String keyCPrev = "c" + (i - 1);
+			String keyDPrev = "d" + (i - 1);
+			String valueAPrev = "a" + (i - 1);
+			String valueBPrev = "b" + (i - 1);
+			String valueCPrev = "c" + (i - 1);
+			String valueDPrev = "d" + (i - 1);
+
+			IoTString iKeyAPrev = new IoTString(keyAPrev);
+			IoTString iKeyBPrev = new IoTString(keyBPrev);
+			IoTString iKeyCPrev = new IoTString(keyCPrev);
+			IoTString iKeyDPrev = new IoTString(keyDPrev);
+			IoTString iValueAPrev = new IoTString(valueAPrev);
+			IoTString iValueBPrev = new IoTString(valueBPrev);
+			IoTString iValueCPrev = new IoTString(valueCPrev);
+			IoTString iValueDPrev = new IoTString(valueDPrev);
+
+			try {
+				t1.startTransaction();
+				if (i != 0) {
+					IoTString tmp = t1.getSpeculative(iKeyAPrev);
+					if ((tmp == null) || !tmp.equals(iValueAPrev)) {
+						System.out.println("Key a Error: " + i);
+						foundError = true;
+					}
+				}
+				t1.addKV(iKeyA, iValueA);
+				t1.commitTransaction();
+			} catch (Exception e) {
+				System.out.println("Connection Failure!");
+			}
+
+			try {
+				t1.startTransaction();
+				if (i != 0) {
+					IoTString tmp = t1.getSpeculative(iKeyBPrev);
+					if ((tmp == null) || !tmp.equals(iValueBPrev)) {
+						System.out.println("Key b Error: " + i);
+						foundError = true;
+					}
+				}
+				t1.addKV(iKeyB, iValueB);
+				t1.commitTransaction();
+			} catch (Exception e) {
+				System.out.println("Connection Failure!");
+			}
+
+			try {
+				t2.startTransaction();
+				if (i != 0) {
+					IoTString tmp = t2.getSpeculative(iKeyCPrev);
+					if ((tmp == null) || !tmp.equals(iValueCPrev)) {
+						System.out.println("Key c Error: " + i);
+						foundError = true;
+					}
+				}
+				t2.addKV(iKeyC, iValueC);
+				t2.commitTransaction();
+			} catch (Exception e) {
+				System.out.println("Connection Failure!");
+			}
+
+			try {
+				t2.startTransaction();
+				if (i != 0) {
+					IoTString tmp = t2.getSpeculative(iKeyDPrev);
+					if ((tmp == null) || !tmp.equals(iValueDPrev)) {
+						System.out.println("Key d Error: " + i);
+						foundError = true;
+					}
+				}
+				t2.addKV(iKeyD, iValueD);
+				t2.commitTransaction();
+			} catch (Exception e) {
+				System.out.println("Connection Failure!");
+			}
+		}
+
+		while (true) {
+			try {
+				t1.update();
+				break;
+			} catch (Exception e) {
+
+			}
+		}
+
+		while (true) {
+			try {
+				t2.update();
+				break;
+			} catch (Exception e) {
+
+			}
+		}
+
+		while (true) {
+			try {
+				t1.update();
+				break;
+			} catch (Exception e) {
+
+			}
+		}
+
+		while (true) {
+			try {
+				t2.update();
+				break;
+			} catch (Exception e) {
+
+			}
+		}
+
+
+		System.out.println("Checking Key-Values...");
+		for (int i = 0; i < NUMBER_OF_TESTS; i++) {
+
+			String keyA = "a" + i;
+			String keyB = "b" + i;
+			String keyC = "c" + i;
+			String keyD = "d" + i;
+			String valueA = "a" + i;
+			String valueB = "b" + i;
+			String valueC = "c" + i;
+			String valueD = "d" + i;
+
+			IoTString iKeyA = new IoTString(keyA);
+			IoTString iKeyB = new IoTString(keyB);
+			IoTString iKeyC = new IoTString(keyC);
+			IoTString iKeyD = new IoTString(keyD);
+			IoTString iValueA = new IoTString(valueA);
+			IoTString iValueB = new IoTString(valueB);
+			IoTString iValueC = new IoTString(valueC);
+			IoTString iValueD = new IoTString(valueD);
+
+
+			IoTString testValA1 = t1.getCommitted(iKeyA);
+			IoTString testValB1 = t1.getCommitted(iKeyB);
+			IoTString testValC1 = t1.getCommitted(iKeyC);
+			IoTString testValD1 = t1.getCommitted(iKeyD);
+
+			IoTString testValA2 = t2.getCommitted(iKeyA);
+			IoTString testValB2 = t2.getCommitted(iKeyB);
+			IoTString testValC2 = t2.getCommitted(iKeyC);
+			IoTString testValD2 = t2.getCommitted(iKeyD);
+
+			if ((testValA1 == null) || (testValA1.equals(iValueA) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyA);
+				foundError = true;
+			}
+
+			if ((testValB1 == null) || (testValB1.equals(iValueB) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyB);
+				foundError = true;
+			}
+
+			if ((testValC1 == null) || (testValC1.equals(iValueC) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyC);
+				foundError = true;
+			}
+
+			if ((testValD1 == null) || (testValD1.equals(iValueD) == false)) {
+				System.out.println("Key-Value t1 incorrect: " + keyD);
+				foundError = true;
+			}
+
+
+			if ((testValA2 == null) || (testValA2.equals(iValueA) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyA + "    " + testValA2);
+				foundError = true;
+			}
+
+			if ((testValB2 == null) || (testValB2.equals(iValueB) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyB + "    " + testValB2);
+				foundError = true;
+			}
+
+			if ((testValC2 == null) || (testValC2.equals(iValueC) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyC + "    " + testValC2);
+				foundError = true;
+			}
+
+			if ((testValD2 == null) || (testValD2.equals(iValueD) == false)) {
+				System.out.println("Key-Value t2 incorrect: " + keyD + "    " + testValD2);
+				foundError = true;
+			}
+		}
+
+		if (foundError) {
+			System.out.println("Found Errors...");
+		} else {
+			System.out.println("No Errors Found...");
+		}
+	}
 
 	static void test7() throws ServerException {
 

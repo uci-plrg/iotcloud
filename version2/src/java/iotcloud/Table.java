@@ -51,9 +51,10 @@ final public class Table {
 
 	private int smallestTableStatusSeen = -1;
 	private int largestTableStatusSeen = -1;
+	private int lastSeenPendingTransactionSpeculateIndex = 0;
 
 	private PendingTransaction pendingTransBuild = null; // Pending Transaction used in building
-	private Queue<PendingTransaction> pendingTransQueue = null; // Queue of pending transactions
+	private LinkedList<PendingTransaction> pendingTransQueue = null; // Queue of pending transactions
 	private Map<Long, Commit> commitMap = null; // List of all the most recent live commits
 	private Map<Long, Abort> abortMap = null; // Set of the live aborts
 	private Map<IoTString, Commit> committedMapByKey = null; // Table of committed KV
@@ -65,6 +66,7 @@ final public class Table {
 	private Map<Long, Commit> newCommitMap = null; // Map of all the new commits
 	private Map<Long, Long> lastCommitSeenSeqNumMap = null; // sequence number of the last commit that was seen grouped by arbitrator
 	private Map<Long, Long> lastAbortSeenSeqNumMap = null; // sequence number of the last commit that was seen grouped by arbitrator
+	private Map<IoTString, KeyValue> pendingTransSpeculativeTable = null;
 
 
 
@@ -104,6 +106,7 @@ final public class Table {
 		newCommitMap = new HashMap<Long, Commit>();
 		lastCommitSeenSeqNumMap = new HashMap<Long, Long>();
 		lastAbortSeenSeqNumMap = new HashMap<Long, Long>();
+		pendingTransSpeculativeTable = new HashMap<IoTString, KeyValue>();
 	}
 
 	public void rebuild() throws ServerException {
@@ -161,7 +164,16 @@ final public class Table {
 	}
 
 	public IoTString getSpeculative(IoTString key) {
-		KeyValue kv = speculativeTable.get(key);
+		KeyValue kv = pendingTransSpeculativeTable.get(key);
+
+		if (kv == null) {
+			kv = speculativeTable.get(key);
+		}
+
+		if (kv == null) {
+			kv = commitedTable.get(key);
+		}
+
 		if (kv != null) {
 			return kv.getValue();
 		} else {
@@ -203,7 +215,12 @@ final public class Table {
 			throw new Error("Not all Key Values Match Arbitrator.");
 		}
 
-		KeyValue kv = speculativeTable.get(key);
+		KeyValue kv = pendingTransSpeculativeTable.get(key);
+
+		if (kv == null) {
+			kv = speculativeTable.get(key);
+		}
+
 		if (kv == null) {
 			kv = commitedTable.get(key);
 		}
@@ -265,6 +282,21 @@ final public class Table {
 		// Add the pending transaction to the queue
 		pendingTransQueue.add(pendingTransBuild);
 
+		for (int i = lastSeenPendingTransactionSpeculateIndex; i < pendingTransQueue.size(); i++) {
+			PendingTransaction pt = pendingTransQueue.get(i);
+
+			if (pt.evaluateGuard(commitedTable, speculativeTable, pendingTransSpeculativeTable)) {
+
+				lastSeenPendingTransactionSpeculateIndex = i;
+
+				for (KeyValue kv : pt.getKVUpdates()) {
+					pendingTransSpeculativeTable.put(kv.getKey(), kv);
+				}
+
+			}
+		}
+
+
 		// Delete since already inserted
 		pendingTransBuild = new PendingTransaction();
 
@@ -291,14 +323,13 @@ final public class Table {
 		pendingTransBuild.addKV(kv);
 	}
 
-	public void update()  throws ServerException {
-
+	public void update() throws ServerException {
 		Slot[] newslots = cloud.getSlots(sequencenumber + 1);
-
 		validateandupdate(newslots, false);
 
-
 		if (!pendingTransQueue.isEmpty()) {
+			System.out.println("Full Update");
+
 			// We have a pending transaction so do full insertion
 
 			while (!pendingTransQueue.isEmpty()) {
@@ -370,7 +401,7 @@ final public class Table {
 		}
 	}
 
-	public boolean createNewKey(IoTString keyName, long machineId)  throws ServerException {
+	public boolean createNewKey(IoTString keyName, long machineId) throws ServerException {
 
 		while (true) {
 			if (arbitratorTable.get(keyName) != null) {
@@ -394,7 +425,7 @@ final public class Table {
 		resizethreshold = resize_lower - 1 + random.nextInt(numslots - resize_lower);
 	}
 
-	private boolean tryput(PendingTransaction pendingTrans, boolean resize)  throws ServerException {
+	private boolean tryput(PendingTransaction pendingTrans, boolean resize) throws ServerException {
 		Slot s = new Slot(this, sequencenumber + 1, localmachineid, buffer.getSlot(sequencenumber).getHMAC());
 
 		int newsize = 0;
@@ -439,7 +470,7 @@ final public class Table {
 		return doSendSlotsAndInsert(s, insertedTrans, resize, newsize);
 	}
 
-	private boolean tryput(IoTString keyName, long arbMachineid, boolean resize)  throws ServerException {
+	private boolean tryput(IoTString keyName, long arbMachineid, boolean resize) throws ServerException {
 		Slot s = new Slot(this, sequencenumber + 1, localmachineid, buffer.getSlot(sequencenumber).getHMAC());
 		int newsize = 0;
 		if (liveslotcount > resizethreshold) {
@@ -638,18 +669,22 @@ final public class Table {
 		int max = 0;
 		if (resize)
 			max = newsize;
+
 		Slot[] array = cloud.putSlot(s, max);
 		if (array == null) {
 			array = new Slot[] {s};
 			rejectedmessagelist.clear();
 		}	else {
-			if (array.length == 0)
-				throw new Error("Server Error: Did not send any slots");
+			// if (array.length == 0)
+			// throw new Error("Server Error: Did not send any slots");
 			rejectedmessagelist.add(s.getSequenceNumber());
 			inserted = false;
 		}
 
-		validateandupdate(array, true);
+		if (array.length != 0) {
+			validateandupdate(array, true);
+		}
+
 		return inserted;
 	}
 
@@ -699,20 +734,22 @@ final public class Table {
 		sequencenumber = newslots[newslots.length - 1].getSequenceNumber();
 
 		// Process all on key value pairs
-		proccessAllNewCommits();
+		boolean didCommitOrSpeculate = proccessAllNewCommits();
 
 		// Go through all uncommitted transactions and kill the ones that are dead
 		deleteDeadUncommittedTransactions();
 
 		// Speculate on key value pairs
-		createSpeculativeTable();
+		didCommitOrSpeculate |= createSpeculativeTable();
+
+		createPendingTransactionSpeculativeTable(didCommitOrSpeculate);
 	}
 
-	public void proccessAllNewCommits() {
+	public boolean proccessAllNewCommits() {
 
 		// Process only if there are commit
 		if (newCommitMap.keySet().size() == 0) {
-			return;
+			return false;
 		}
 
 		List<Long> commitSeqNums = new ArrayList<Long>(newCommitMap.keySet());
@@ -720,11 +757,13 @@ final public class Table {
 		// Sort from oldest to newest commit
 		Collections.sort(commitSeqNums);
 
+		boolean didProcessNewCommit = false;
+
 		// Go through each new commit one by one
 		for (Long entrySeqNum : commitSeqNums) {
 			Commit entry = newCommitMap.get(entrySeqNum);
 
-			long lastCommitSeenSeqNum = 0;
+			long lastCommitSeenSeqNum = -1;
 
 			if (lastCommitSeenSeqNumMap.get(entry.getTransArbitrator()) != null) {
 				lastCommitSeenSeqNum = lastCommitSeenSeqNumMap.get(entry.getTransArbitrator());
@@ -762,35 +801,10 @@ final public class Table {
 				}
 			}
 
-			// // Remove any old commits
-			// for (Iterator<Map.Entry<Long, Commit>> i = commitMap.entrySet().iterator(); i.hasNext();) {
-			// 	Commit prevCommit = i.next().getValue();
-			// 	prevCommit.updateLiveKeys(entry.getkeyValueUpdateSet());
-
-			// 	if (!prevCommit.isLive()) {
-			// 		i.remove();
-			// 	}
-			// }
-
-			// Remove any old commits
-			// for (Iterator<Map.Entry<Long, Commit>> i = commitMap.entrySet().iterator(); i.hasNext();) {
-			// 	Commit prevCommit = i.next().getValue();
-
-			// 	if (prevCommit.getTransArbitrator() != entry.getTransArbitrator()) {
-			// 		continue;
-			// 	}
-
-			// 	prevCommit.updateLiveKeys(entry.getkeyValueUpdateSet());
-
-			// 	if (!prevCommit.isLive()) {
-			// 		i.remove();
-			// 	}
-			// }
-
-
 			// Add the new commit
 			commitMap.put(entry.getTransSequenceNumber(), entry);
 			lastCommitSeenSeqNumMap.put(entry.getTransArbitrator(), entry.getTransSequenceNumber());
+			didProcessNewCommit = true;
 
 			// Update the committed table list
 			for (KeyValue kv : entry.getkeyValueUpdateSet()) {
@@ -803,6 +817,8 @@ final public class Table {
 
 		// Clear the new commits storage so we can use it later
 		newCommitMap.clear();
+
+		return didProcessNewCommit;
 	}
 
 	private void deleteDeadUncommittedTransactions() {
@@ -819,11 +835,9 @@ final public class Table {
 		}
 	}
 
-	private void createSpeculativeTable() {
-
+	private boolean createSpeculativeTable() {
 		if (uncommittedTransactionsMap.keySet().size() == 0) {
-			// 	speculativeTable = commitedTable; // Ok that they are the same object
-			return;
+			return false;
 		}
 
 		Map<IoTString, KeyValue> speculativeTableTmp = new HashMap<IoTString, KeyValue>();
@@ -872,7 +886,29 @@ final public class Table {
 			speculativeTable.put(key, speculativeTableTmp.get(key));
 		}
 
-		// speculativeTable = speculativeTableTmp;
+		return true;
+	}
+
+	private void createPendingTransactionSpeculativeTable(boolean didCommitOrSpeculate) {
+
+		if (didCommitOrSpeculate) {
+			pendingTransSpeculativeTable.clear();
+			lastSeenPendingTransactionSpeculateIndex = 0;
+
+			int index = 0;
+			for (PendingTransaction pt : pendingTransQueue) {
+				if (pt.evaluateGuard(commitedTable, speculativeTable, pendingTransSpeculativeTable)) {
+
+					lastSeenPendingTransactionSpeculateIndex = index;
+					index++;
+
+					for (KeyValue kv : pt.getKVUpdates()) {
+						pendingTransSpeculativeTable.put(kv.getKey(), kv);
+					}
+
+				}
+			}
+		}
 	}
 
 	private int expectedsize, currmaxsize;
@@ -1108,7 +1144,7 @@ final public class Table {
 
 		if (machineid == localmachineid) {
 			if (lastmsgseqnum != seqnum && !acceptupdatestolocal)
-				throw new Error("Server Error: Mismatch on local machine sequence number");
+				throw new Error("Server Error: Mismatch on local machine sequence number, needed: " +  seqnum + " got: " + lastmsgseqnum);
 		} else {
 			if (lastmsgseqnum > seqnum)
 				throw new Error("Server Error: Rollback on remote machine sequence number");

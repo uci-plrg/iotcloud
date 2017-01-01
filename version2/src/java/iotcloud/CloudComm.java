@@ -22,20 +22,19 @@ class CloudComm {
 	String password;
 	SecureRandom random;
 	static final int SALT_SIZE = 8;
+	static final int TIMEOUT_MILLIS = 100;
 	byte salt[];
 	Table table;
 
 	/**
 	 * Empty Constructor needed for child class.
 	 */
-
 	CloudComm() {
 	}
 
 	/**
 	 * Constructor for actual use. Takes in the url and password.
 	 */
-
 	CloudComm(Table _table, String _baseurl, String _password) {
 		this.table = _table;
 		this.baseurl = _baseurl;
@@ -46,7 +45,6 @@ class CloudComm {
 	/**
 	 * Generates Key from password.
 	 */
-
 	private SecretKeySpec initKey() {
 		try {
 			PBEKeySpec keyspec = new PBEKeySpec(password.toCharArray(), salt, 65536, 128);
@@ -61,7 +59,6 @@ class CloudComm {
 	/**
 	 * Inits the HMAC generator.
 	 */
-
 	private void initCrypt() {
 		try {
 			SecretKeySpec key = initKey();
@@ -81,7 +78,6 @@ class CloudComm {
 	/*
 	 * Builds the URL for the given request.
 	 */
-
 	private URL buildRequest(boolean isput, long sequencenumber, long maxentries) throws IOException {
 		String reqstring = isput ? "req=putslot" : "req=getslot";
 		String urlstr = baseurl + "?" + reqstring + "&seq=" + sequencenumber;
@@ -90,25 +86,28 @@ class CloudComm {
 		return new URL(urlstr);
 	}
 
-	public void setSalt() throws ServerException{
+	public void setSalt() throws ServerException {
 		try {
-			salt = new byte[SALT_SIZE];
-			random.nextBytes(salt);
+			byte[] saltTmp = new byte[SALT_SIZE];
+			random.nextBytes(saltTmp);
 			URL url = new URL(baseurl + "?req=setsalt");
 			URLConnection con = url.openConnection();
 			HttpURLConnection http = (HttpURLConnection) con;
 			http.setRequestMethod("POST");
-			http.setFixedLengthStreamingMode(salt.length);
+			http.setFixedLengthStreamingMode(saltTmp.length);
 			http.setDoOutput(true);
+			http.setConnectTimeout(TIMEOUT_MILLIS);
 			http.connect();
 			OutputStream os = http.getOutputStream();
-			os.write(salt);
+			os.write(saltTmp);
 			int responsecode = http.getResponseCode();
 			if (responsecode != HttpURLConnection.HTTP_OK) {
 				// TODO: Remove this print
 				// System.out.println(responsecode);
 				throw new Error("Invalid response");
 			}
+
+			salt = saltTmp;
 		} catch (Exception e) {
 			e.printStackTrace();
 			throw new ServerException("Failed setting salt");
@@ -137,7 +136,7 @@ class CloudComm {
 	 * numbers.
 	 */
 
-	Slot[] putSlot(Slot slot, int max)  throws ServerException{
+	Slot[] putSlot(Slot slot, int max) throws ServerException {
 		try {
 			if (salt == null) {
 				getSalt();
@@ -148,6 +147,7 @@ class CloudComm {
 			byte[] bytes = slot.encode(mac);
 			bytes = encryptCipher.doFinal(bytes);
 
+
 			URL url = buildRequest(true, sequencenumber, max);
 			URLConnection con = url.openConnection();
 			HttpURLConnection http = (HttpURLConnection) con;
@@ -155,23 +155,28 @@ class CloudComm {
 			http.setRequestMethod("POST");
 			http.setFixedLengthStreamingMode(bytes.length);
 			http.setDoOutput(true);
+			http.setConnectTimeout(TIMEOUT_MILLIS);
+			// http.setReadTimeout(TIMEOUT_MILLIS);
 			http.connect();
 
 			OutputStream os = http.getOutputStream();
 			os.write(bytes);
+			os.flush();
+
 
 			InputStream is = http.getInputStream();
 			DataInputStream dis = new DataInputStream(is);
 			byte[] resptype = new byte[7];
 			dis.readFully(resptype);
+
 			if (Arrays.equals(resptype, "getslot".getBytes()))
 				return processSlots(dis);
 			else if (Arrays.equals(resptype, "putslot".getBytes()))
 				return null;
 			else
 				throw new Error("Bad response to putslot");
+
 		} catch (Exception e) {
-			e.printStackTrace();
 			throw new ServerException("putSlot failed");
 		}
 	}
@@ -181,7 +186,6 @@ class CloudComm {
 	 * Request the server to send all slots with the given
 	 * sequencenumber or newer.
 	 */
-
 	Slot[] getSlots(long sequencenumber) throws ServerException {
 		try {
 			if (salt == null) {
@@ -193,10 +197,18 @@ class CloudComm {
 			URLConnection con = url.openConnection();
 			HttpURLConnection http = (HttpURLConnection) con;
 			http.setRequestMethod("POST");
+			http.setConnectTimeout(TIMEOUT_MILLIS);
+			// http.setReadTimeout(TIMEOUT_MILLIS);
 			http.connect();
 			InputStream is = http.getInputStream();
-
 			DataInputStream dis = new DataInputStream(is);
+
+			int responsecode = http.getResponseCode();
+			if (responsecode != HttpURLConnection.HTTP_OK) {
+				// TODO: Remove this print
+				// System.out.println("Code:  " + responsecode);
+				throw new ServerException("getSlots failed");
+			}
 
 			byte[] resptype = new byte[7];
 			dis.readFully(resptype);
@@ -205,7 +217,7 @@ class CloudComm {
 			else
 				return processSlots(dis);
 		} catch (Exception e) {
-			e.printStackTrace();
+			// e.printStackTrace();
 			throw new ServerException("getSlots failed");
 		}
 	}
@@ -214,7 +226,6 @@ class CloudComm {
 	 * Method that actually handles building Slot objects from the
 	 * server response.  Shared by both putSlot and getSlots.
 	 */
-
 	private Slot[] processSlots(DataInputStream dis) throws Exception {
 		int numberofslots = dis.readInt();
 		int[] sizesofslots = new int[numberofslots];
