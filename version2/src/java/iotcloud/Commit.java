@@ -14,14 +14,16 @@ import java.util.Iterator;
 
 class Commit extends Entry {
 	private long seqnumtrans;
+	private long seqnumcommit;
 	private long transarbitrator;
 
 	private Set<KeyValue> keyValueUpdateSet = null;
 
 
-	public Commit(Slot slot, long _seqnumtrans, long _transarbitrator, Set<KeyValue> _keyValueUpdateSet) {
+	public Commit(Slot slot, long _seqnumtrans,  long _seqnumcommit, long _transarbitrator, Set<KeyValue> _keyValueUpdateSet) {
 		super(slot);
 		seqnumtrans = _seqnumtrans;
+		seqnumcommit = _seqnumcommit;
 		transarbitrator = _transarbitrator;
 
 		keyValueUpdateSet = new HashSet<KeyValue>();
@@ -34,6 +36,9 @@ class Commit extends Entry {
 
 	public long getTransSequenceNumber() {
 		return seqnumtrans;
+	}
+	public long getSequenceNumber() {
+		return seqnumcommit;
 	}
 
 	public long getTransArbitrator() {
@@ -49,7 +54,7 @@ class Commit extends Entry {
 	}
 
 	public int getSize() {
-		int size = 2 * Long.BYTES + Byte.BYTES; // seq id, entry type
+		int size = 3 * Long.BYTES + Byte.BYTES; // seq id, entry type
 		size += Integer.BYTES; // number of KV's
 
 		// Size of each KV
@@ -62,6 +67,7 @@ class Commit extends Entry {
 
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		long seqnumtrans = bb.getLong();
+		long seqnumcommit = bb.getLong();
 		long transarbitrator = bb.getLong();
 		int numberOfKeys = bb.getInt();
 
@@ -71,12 +77,13 @@ class Commit extends Entry {
 			kvSet.add(kv);
 		}
 
-		return new Commit(slot, seqnumtrans, transarbitrator, kvSet);
+		return new Commit(slot, seqnumtrans, seqnumcommit, transarbitrator, kvSet);
 	}
 
 	public void encode(ByteBuffer bb) {
 		bb.put(Entry.TypeCommit);
 		bb.putLong(seqnumtrans);
+		bb.putLong(seqnumcommit);
 		bb.putLong(transarbitrator);
 
 		bb.putInt(keyValueUpdateSet.size());
@@ -87,7 +94,7 @@ class Commit extends Entry {
 	}
 
 	public Entry getCopy(Slot s) {
-		return new Commit(s, seqnumtrans, transarbitrator, keyValueUpdateSet);
+		return new Commit(s, seqnumtrans, seqnumcommit, transarbitrator, keyValueUpdateSet);
 	}
 
 	public Set<KeyValue> updateLiveKeys(Set<KeyValue> kvSet) {

@@ -15,7 +15,7 @@ class Abort extends Entry {
 	private long transarbitrator;
 
 
-	public Abort(Slot slot, long _seqnumtrans, long _machineid, long _transarbitrator) {
+	public Abort(Slot slot, long _seqnumtrans,  long _machineid, long _transarbitrator) {
 		super(slot);
 		seqnumtrans = _seqnumtrans;
 		machineid = _machineid;
@@ -30,16 +30,16 @@ class Abort extends Entry {
 		return seqnumtrans;
 	}
 
+
 	public long getTransArbitrator() {
 		return transarbitrator;
 	}
-
 
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		long seqnumtrans = bb.getLong();
 		long machineid = bb.getLong();
 		long transarbitrator = bb.getLong();
-		return new Abort(slot, seqnumtrans, machineid, transarbitrator);
+		return new Abort(slot, seqnumtrans,  machineid, transarbitrator);
 	}
 
 	public void encode(ByteBuffer bb) {

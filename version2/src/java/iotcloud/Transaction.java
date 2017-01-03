@@ -47,6 +47,7 @@ class Transaction extends Entry {
         return seqnum;
     }
 
+
     public Set<KeyValue> getkeyValueUpdateSet() {
         return keyValueUpdateSet;
     }
@@ -59,24 +60,26 @@ class Transaction extends Entry {
         for (KeyValue kvGuard : keyValueGuardSet) {
 
             // First check if the key is in the speculative table, this is the value of the latest assumption
-            KeyValue kv = keyValTableSpeculative.get(kvGuard.getKey());
+            KeyValue kv = null;
+
+            // If we have a speculation table then use it first
+            if (keyValTableSpeculative != null) {
+                kv = keyValTableSpeculative.get(kvGuard.getKey());
+            }
 
             if (kv == null) {
 
                 // if it is not in the speculative table then check the committed table and use that
                 // value as our latest assumption
                 kv = keyValTableCommitted.get(kvGuard.getKey());
-                // System.out.println("Replaced With Commit Table");
             }
 
             if (kvGuard.getValue() != null) {
                 if ((kv == null) || (!kvGuard.getValue().equals(kv.getValue()))) {
-                    // System.out.println("Fail 1       " + (kv == null) + "   " + kvGuard.getValue() + "    " + kv.getValue());
                     return false;
                 }
             } else {
                 if (kv != null) {
-                    // System.out.println("Fail 2    " + kv.getValue());
                     return false;
                 }
             }

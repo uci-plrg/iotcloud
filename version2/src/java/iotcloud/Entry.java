@@ -86,7 +86,10 @@ abstract class Entry implements Liveness {
 		}
 
 		islive = false;
-		parentslot.decrementLiveCount();
+
+		if (parentslot != null) {
+			parentslot.decrementLiveCount();
+		}
 	}
 
 	/**
