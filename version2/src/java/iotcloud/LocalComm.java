@@ -9,7 +9,7 @@ class LocalComm {
         t2 = _t2;
     }
 
-    public byte[] sendDataToLocalDevice(Long deviceId, byte[] data) {
+    public byte[] sendDataToLocalDevice(Long deviceId, byte[] data) throws InterruptedException{
         System.out.println("Passing Locally");
 
         if (deviceId == t1.getId()) {

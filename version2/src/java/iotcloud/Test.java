@@ -13,7 +13,7 @@ public class Test {
 
 	public static final  int NUMBER_OF_TESTS = 100;
 
-	public static void main(String[] args)  throws ServerException {
+	public static void main(String[] args)  throws ServerException, InterruptedException {
 		if (args[0].equals("2")) {
 			test2();
 		} else if (args[0].equals("3")) {
@@ -38,7 +38,7 @@ public class Test {
 	}
 
 
-	static void test11()  {
+	static void test11() throws InterruptedException {
 
 		boolean foundError = false;
 
@@ -146,7 +146,7 @@ public class Test {
 		}
 	}
 
-	static void test10()  {
+	static void test10() throws InterruptedException {
 
 		boolean foundError = false;
 
@@ -252,7 +252,7 @@ public class Test {
 		}
 	}
 
-	static void test9()  {
+	static void test9() throws InterruptedException {
 
 		boolean foundError = false;
 		List<TransactionStatus> transStatusList = new ArrayList<TransactionStatus>();
@@ -509,7 +509,7 @@ public class Test {
 		}
 	}
 
-	static void test8() {
+	static void test8() throws InterruptedException {
 
 		boolean foundError = false;
 		List<TransactionStatus> transStatusList = new ArrayList<TransactionStatus>();
@@ -754,7 +754,7 @@ public class Test {
 		}
 	}
 
-	static void test7() throws ServerException {
+	static void test7() throws ServerException, InterruptedException {
 
 		boolean foundError = false;
 		List<TransactionStatus> transStatusList = new ArrayList<TransactionStatus>();
@@ -970,7 +970,7 @@ public class Test {
 		}
 	}
 
-	static void test6() throws ServerException {
+	static void test6() throws ServerException, InterruptedException {
 
 		boolean foundError = false;
 		List<TransactionStatus> transStatusList = new ArrayList<TransactionStatus>();
@@ -1131,7 +1131,7 @@ public class Test {
 		}
 	}
 
-	static void test5() throws ServerException {
+	static void test5() throws ServerException, InterruptedException {
 
 		boolean foundError = false;
 		List<TransactionStatus> transStatusList = new ArrayList<TransactionStatus>();
@@ -1346,7 +1346,7 @@ public class Test {
 		}
 	}
 
-	static void test4() throws ServerException {
+	static void test4() throws ServerException, InterruptedException {
 
 		boolean foundError = false;
 		long startTime = 0;
@@ -1520,7 +1520,7 @@ public class Test {
 		}
 	}
 
-	static void test3() throws ServerException {
+	static void test3() throws ServerException, InterruptedException {
 
 		long startTime = 0;
 		long endTime = 0;
@@ -1702,7 +1702,7 @@ public class Test {
 		}
 	}
 
-	static void test2() throws ServerException {
+	static void test2() throws ServerException, InterruptedException {
 
 		boolean foundError = false;
 		long startTime = 0;
@@ -1712,9 +1712,11 @@ public class Test {
 		// Setup the 2 clients
 		Table t1 = new Table("127.0.0.1", "http://127.0.0.1/test.iotcloud/", "reallysecret", 321);
 		t1.initTable();
+		System.out.println("T1 Ready");
+
 		Table t2 = new Table("127.0.0.1", "http://127.0.0.1/test.iotcloud/", "reallysecret", 351);
 		t2.update();
-
+		System.out.println("T2 Ready");
 
 		// Make the Keys
 		System.out.println("Setting up keys");
