@@ -111,7 +111,6 @@ class CloudComm {
 
 			salt = saltTmp;
 		} catch (Exception e) {
-			e.printStackTrace();
 			throw new ServerException("Failed setting salt");
 		}
 		initCrypt();
