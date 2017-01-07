@@ -5,13 +5,16 @@ class TransactionStatus {
     static final byte StatusPending = 2;
     static final byte StatusCommitted = 3;
     // static final byte StatusRetrying = 4;
-    static final byte StatusSent = 5;
-    static final byte StatusNoEffect = 6;
+    static final byte StatusSentPartial = 5;
+    static final byte StatusSentFully = 6;
+    static final byte StatusNoEffect = 10;
 
     private byte status = 0;
     private boolean applicationReleased = false;
-    private long arbitrator = 0;
     private boolean wasSentInChain = false;
+    private long transactionSequenceNumber = 0;
+    private long arbitrator = -1;
+
 
     public TransactionStatus(byte _status, long _arbitrator) {
         status = _status;
@@ -26,20 +29,15 @@ class TransactionStatus {
         status = _status;
     }
 
-    public void setSentTransaction() {
-        wasSentInChain = true;
+    public long getTransactionSequenceNumber() {
+        return transactionSequenceNumber;
     }
 
-    public boolean getSentTransaction() {
-        return wasSentInChain;
+    public void setTransactionSequenceNumber(long _transactionSequenceNumber) {
+        transactionSequenceNumber = _transactionSequenceNumber;
     }
 
-
-    // public void setArbitrator(long _arbitrator) {
-    //     arbitrator = _arbitrator;
-    // }
-
-    public long getArbitrator() {
+    public long getTransactionArbitrator() {
         return arbitrator;
     }
 

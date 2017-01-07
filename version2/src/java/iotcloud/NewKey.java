@@ -27,6 +27,10 @@ class NewKey extends Entry {
 		return key;
 	}
 
+	public void setSlot(Slot s) {
+		parentslot = s;
+	}
+
 	static Entry decode(Slot slot, ByteBuffer bb) {
 		int keylength = bb.getInt();
 		byte[] key = new byte[keylength];

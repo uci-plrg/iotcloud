@@ -1,4 +1,5 @@
 package iotcloud;
+
 import java.io.*;
 import java.net.*;
 import java.util.Arrays;
@@ -15,7 +16,6 @@ import java.security.SecureRandom;
 
 
 class CloudComm {
-	String hostname;
 	String baseurl;
 	Cipher encryptCipher;
 	Cipher decryptCipher;
@@ -36,9 +36,8 @@ class CloudComm {
 	/**
 	 * Constructor for actual use. Takes in the url and password.
 	 */
-	CloudComm(Table _table, String _hostname, String _baseurl, String _password) {
+	CloudComm(Table _table,  String _baseurl, String _password) {
 		this.table = _table;
-		this.hostname = _hostname;
 		this.baseurl = _baseurl;
 		this.password = _password;
 		this.random = new SecureRandom();
@@ -111,24 +110,51 @@ class CloudComm {
 
 			salt = saltTmp;
 		} catch (Exception e) {
-			throw new ServerException("Failed setting salt");
+			throw new ServerException("Failed setting salt", ServerException.TypeConnectTimeout);
 		}
 		initCrypt();
 	}
 
-	private void getSalt() throws Exception {
-		URL url = new URL(baseurl + "?req=getsalt");
-		URLConnection con = url.openConnection();
-		HttpURLConnection http = (HttpURLConnection) con;
-		http.setRequestMethod("POST");
-		http.connect();
+	private void getSalt() throws ServerException {
+		URL url = null;
+		URLConnection con = null;
+		HttpURLConnection http = null;
 
-		InputStream is = http.getInputStream();
-		DataInputStream dis = new DataInputStream(is);
-		int salt_length = dis.readInt();
-		byte [] tmp = new byte[salt_length];
-		dis.readFully(tmp);
-		salt = tmp;
+		try {
+			url = new URL(baseurl + "?req=getsalt");
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("getSlot failed");
+		}
+		try {
+
+			con = url.openConnection();
+			http = (HttpURLConnection) con;
+			http.setRequestMethod("POST");
+			http.setConnectTimeout(TIMEOUT_MILLIS);
+			http.setReadTimeout(TIMEOUT_MILLIS);
+			http.connect();
+		} catch (SocketTimeoutException e) {
+			throw new ServerException("getSalt failed", ServerException.TypeConnectTimeout);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("getSlot failed");
+		}
+
+		try {
+			InputStream is = http.getInputStream();
+			DataInputStream dis = new DataInputStream(is);
+			int salt_length = dis.readInt();
+			byte [] tmp = new byte[salt_length];
+			dis.readFully(tmp);
+			salt = tmp;
+		} catch (SocketTimeoutException e) {
+			throw new ServerException("getSalt failed", ServerException.TypeInputTimeout);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("getSlot failed");
+		}
+
 	}
 
 	/*
@@ -136,8 +162,11 @@ class CloudComm {
 	 * On failure, the server will send slots with newer sequence
 	 * numbers.
 	 */
-
 	Slot[] putSlot(Slot slot, int max) throws ServerException {
+		URL url = null;
+		URLConnection con = null;
+		HttpURLConnection http = null;
+
 		try {
 			if (salt == null) {
 				getSalt();
@@ -148,23 +177,30 @@ class CloudComm {
 			byte[] bytes = slot.encode(mac);
 			bytes = encryptCipher.doFinal(bytes);
 
-
-			URL url = buildRequest(true, sequencenumber, max);
-			URLConnection con = url.openConnection();
-			HttpURLConnection http = (HttpURLConnection) con;
+			url = buildRequest(true, sequencenumber, max);
+			con = url.openConnection();
+			http = (HttpURLConnection) con;
 
 			http.setRequestMethod("POST");
 			http.setFixedLengthStreamingMode(bytes.length);
 			http.setDoOutput(true);
 			http.setConnectTimeout(TIMEOUT_MILLIS);
-			// http.setReadTimeout(TIMEOUT_MILLIS);
+			http.setReadTimeout(TIMEOUT_MILLIS);
 			http.connect();
 
 			OutputStream os = http.getOutputStream();
 			os.write(bytes);
 			os.flush();
+		} catch (SocketTimeoutException e) {
+			throw new ServerException("putSlot failed", ServerException.TypeConnectTimeout);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("putSlot failed");
+		}
 
 
+
+		try {
 			InputStream is = http.getInputStream();
 			DataInputStream dis = new DataInputStream(is);
 			byte[] resptype = new byte[7];
@@ -177,8 +213,11 @@ class CloudComm {
 			else
 				throw new Error("Bad response to putslot");
 
+		} catch (SocketTimeoutException e) {
+			throw new ServerException("putSlot failed", ServerException.TypeInputTimeout);
 		} catch (Exception e) {
-			throw new ServerException("putSlot failed");
+			e.printStackTrace();
+			throw new Error("putSlot failed");
 		}
 	}
 
@@ -188,47 +227,46 @@ class CloudComm {
 	 * sequencenumber or newer.
 	 */
 	Slot[] getSlots(long sequencenumber) throws ServerException {
+		URL url = null;
+		URLConnection con = null;
+		HttpURLConnection http = null;
+
 		try {
 			if (salt == null) {
 				getSalt();
 				initCrypt();
 			}
 
-			URL url = buildRequest(false, sequencenumber, 0);
-			URLConnection con = url.openConnection();
-			HttpURLConnection http = (HttpURLConnection) con;
+			url = buildRequest(false, sequencenumber, 0);
+			con = url.openConnection();
+			http = (HttpURLConnection) con;
 			http.setRequestMethod("POST");
 			http.setConnectTimeout(TIMEOUT_MILLIS);
-			// http.setReadTimeout(TIMEOUT_MILLIS);
+			http.setReadTimeout(TIMEOUT_MILLIS);
+
+
 			http.connect();
+		} catch (ServerException e) {
+			throw new ServerException("getSlots failed", ServerException.TypeConnectTimeout);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new Error("getSlots failed");
+		}
+
+		try {
 			InputStream is = http.getInputStream();
 			DataInputStream dis = new DataInputStream(is);
-
-			int responsecode = http.getResponseCode();
-			if (responsecode != HttpURLConnection.HTTP_OK) {
-				// TODO: Remove this print
-				// System.out.println("Code:  " + responsecode);
-				throw new ServerException("getSlots failed");
-			}
-
 			byte[] resptype = new byte[7];
 			dis.readFully(resptype);
 			if (!Arrays.equals(resptype, "getslot".getBytes()))
 				throw new Error("Bad Response: " + new String(resptype));
 			else
 				return processSlots(dis);
+		} catch (ServerException e) {
+			throw new ServerException("getSlots failed", ServerException.TypeInputTimeout);
 		} catch (Exception e) {
-			// e.printStackTrace();
-			throw new ServerException("getSlots failed");
-		}
-	}
-
-	public boolean hasConnection() {
-		try {
-			InetAddress address = InetAddress.getByName(hostname);
-			return address.isReachable(TIMEOUT_MILLIS);
-		} catch (Exception e) {
-			return false;
+			e.printStackTrace();
+			throw new Error("getSlots failed");
 		}
 	}
 
@@ -254,8 +292,4 @@ class CloudComm {
 		dis.close();
 		return slots;
 	}
-
-
-
-
 }
