@@ -125,7 +125,6 @@ class Transaction {
         return parts;
     }
 
-
     public boolean didSendAPartToServer() {
         return didSendAPartToServer;
     }
@@ -161,7 +160,6 @@ class Transaction {
     public boolean didSendAllParts() {
         return partsPendingSend.isEmpty();
     }
-
 
     public Set<KeyValue> getKeyValueUpdateSet() {
         return keyValueUpdateSet;

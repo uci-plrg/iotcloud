@@ -9,32 +9,36 @@ import java.nio.ByteBuffer;
  */
 
 
-class Abort extends Entry{
+class Abort extends Entry {
 	private long transactionClientLocalSequenceNumber = -1;
 	private long transactionSequenceNumber = -1;
 	private long sequenceNumber = -1;
 	private long transactionMachineId = -1;
 	private long transactionArbitrator = -1;
+	private long arbitratorLocalSequenceNumber = -1;
 
 	private Pair<Long, Long> abortId = null;
 
 
-	public Abort(Slot slot, long _transactionClientLocalSequenceNumber, long _transactionSequenceNumber ,  long _transactionMachineId, long _transactionArbitrator) {
+	public Abort(Slot slot, long _transactionClientLocalSequenceNumber, long _transactionSequenceNumber ,  long _transactionMachineId, long _transactionArbitrator, long _arbitratorLocalSequenceNumber) {
 		super(slot);
 		transactionClientLocalSequenceNumber = _transactionClientLocalSequenceNumber;
 		transactionSequenceNumber = _transactionSequenceNumber;
 		transactionMachineId = _transactionMachineId;
 		transactionArbitrator = _transactionArbitrator;
+		arbitratorLocalSequenceNumber = _arbitratorLocalSequenceNumber;
 		abortId = new Pair<Long, Long>(transactionMachineId, transactionClientLocalSequenceNumber);
 	}
 
-	public Abort(Slot slot, long _transactionClientLocalSequenceNumber, long _transactionSequenceNumber, long _sequenceNumber ,  long _transactionMachineId, long _transactionArbitrator) {
+	public Abort(Slot slot, long _transactionClientLocalSequenceNumber, long _transactionSequenceNumber, long _sequenceNumber ,  long _transactionMachineId, long _transactionArbitrator, long _arbitratorLocalSequenceNumber) {
 		super(slot);
 		transactionClientLocalSequenceNumber = _transactionClientLocalSequenceNumber;
 		transactionSequenceNumber = _transactionSequenceNumber;
 		sequenceNumber = _sequenceNumber;
 		transactionMachineId = _transactionMachineId;
 		transactionArbitrator = _transactionArbitrator;
+		arbitratorLocalSequenceNumber = _arbitratorLocalSequenceNumber;
+
 		abortId = new Pair<Long, Long>(transactionMachineId, transactionClientLocalSequenceNumber);
 	}
 
@@ -53,6 +57,11 @@ class Abort extends Entry{
 	public long getTransactionClientLocalSequenceNumber() {
 		return transactionClientLocalSequenceNumber;
 	}
+
+	public long getArbitratorLocalSequenceNumber() {
+		return arbitratorLocalSequenceNumber;
+	}
+
 
 	public void setSlot(Slot s) {
 		parentslot = s;
@@ -77,7 +86,9 @@ class Abort extends Entry{
 		long sequenceNumber = bb.getLong();
 		long transactionMachineId = bb.getLong();
 		long transactionArbitrator = bb.getLong();
-		return new Abort(slot, transactionClientLocalSequenceNumber, transactionSequenceNumber, sequenceNumber, transactionMachineId, transactionArbitrator);
+		long arbitratorLocalSequenceNumber = bb.getLong();
+
+		return new Abort(slot, transactionClientLocalSequenceNumber, transactionSequenceNumber, sequenceNumber, transactionMachineId, transactionArbitrator, arbitratorLocalSequenceNumber);
 	}
 
 	public void encode(ByteBuffer bb) {
@@ -87,10 +98,11 @@ class Abort extends Entry{
 		bb.putLong(sequenceNumber);
 		bb.putLong(transactionMachineId);
 		bb.putLong(transactionArbitrator);
+		bb.putLong(arbitratorLocalSequenceNumber);
 	}
 
 	public int getSize() {
-		return (4 * Long.BYTES) + Byte.BYTES;
+		return (6 * Long.BYTES) + Byte.BYTES;
 	}
 
 	public byte getType() {
@@ -98,6 +110,6 @@ class Abort extends Entry{
 	}
 
 	public Entry getCopy(Slot s) {
-		return new Abort(s, transactionClientLocalSequenceNumber, transactionSequenceNumber, sequenceNumber, transactionMachineId, transactionArbitrator);
+		return new Abort(s, transactionClientLocalSequenceNumber, transactionSequenceNumber, sequenceNumber, transactionMachineId, transactionArbitrator, arbitratorLocalSequenceNumber);
 	}
 }

@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.nio.ByteBuffer;
 
 /**
  * IoTTable data structure.  Provides client interface.
@@ -27,7 +28,6 @@ final public class Table {
 	static final double RESIZE_MULTIPLE = 1.2;
 	static final double RESIZE_THRESHOLD = 0.75;
 	static final int REJECTED_THRESHOLD = 5;
-
 
 	/* Helper Objects */
 	private SlotBuffer buffer = null;
@@ -50,13 +50,14 @@ final public class Table {
 	private long localTransactionSequenceNumber = 0; // Local sequence number counter for transactions
 	private long lastTransactionSequenceNumberSpeculatedOn = -1; // the last transaction that was speculated on
 	private long oldestTransactionSequenceNumberSpeculatedOn = -1; // the oldest transaction that was speculated on
-	private long localCommitSequenceNumber = 0;
+	private long localArbitrationSequenceNumber = 0;
+	private boolean hadPartialSendToServer = false;
+	private boolean attemptedToSendToServer = false;
 
 	/* Data Structures  */
 	private Map<IoTString, KeyValue> committedKeyValueTable = null; // Table of committed key value pairs
 	private Map<IoTString, KeyValue> speculatedKeyValueTable = null; // Table of speculated key value pairs, if there is a speculative value
 	private Map<IoTString, KeyValue> pendingTransactionSpeculatedKeyValueTable = null; // Table of speculated key value pairs, if there is a speculative value from the pending transactions
-
 	private Map<IoTString, NewKey> liveNewKeyTable = null; // Table of live new keys
 	private HashMap<Long, Pair<Long, Liveness>> lastMessageTable = null; // Last message sent by a client machine id -> (Seq Num, Slot or LastMessage);
 	private HashMap<Long, HashSet<RejectedMessage>> rejectedMessageWatchListTable = null; // Table of machine Ids and the set of rejected messages they have not seen yet
@@ -71,20 +72,24 @@ final public class Table {
 	private Map<IoTString, Commit> liveCommitsByKeyTable = null;
 	private Map<Long, Long> lastCommitSeenSequenceNumberByArbitratorTable = null;
 	private Vector<Long> rejectedSlotList = null; // List of rejected slots that have yet to be sent to the server
-
 	private List<Transaction> pendingTransactionQueue = null;
-	private List<Entry> pendingSendArbitrationEntries = null;
+	private List<ArbitrationRound> pendingSendArbitrationRounds = null;
 	private	List<Entry> pendingSendArbitrationEntriesToDelete = null;
 	private Map<Transaction, List<Integer>> transactionPartsSent = null;
 	private Map<Long, TransactionStatus> outstandingTransactionStatus = null;
+	private Map<Long, Abort> liveAbortsGeneratedByLocal = null;
+	private Set<Pair<Long, Long>> offlineTransactionsCommittedAndAtServer = null;
+	private Map<Long, Pair<String, Integer>> localCommunicationTable = null;
+	private Map<Long, Long> lastTransactionSeenFromMachineFromServer = null;
+	private Map<Long, Long> lastArbitrationDataLocalSequenceNumberSeenFromArbitrator = null;
 
 
 
 
 
-	public Table(String baseurl, String password, long _localMachineId) {
+	public Table(String baseurl, String password, long _localMachineId, int listeningPort) {
 		localMachineId = _localMachineId;
-		cloud = new CloudComm(this, baseurl, password);
+		cloud = new CloudComm(this, baseurl, password, listeningPort);
 
 		init();
 	}
@@ -127,14 +132,95 @@ final public class Table {
 		lastCommitSeenSequenceNumberByArbitratorTable = new HashMap<Long, Long>();
 		rejectedSlotList = new Vector<Long>();
 		pendingTransactionQueue = new ArrayList<Transaction>();
-		pendingSendArbitrationEntries = new ArrayList<Entry>();
 		pendingSendArbitrationEntriesToDelete = new ArrayList<Entry>();
 		transactionPartsSent = new HashMap<Transaction, List<Integer>>();
 		outstandingTransactionStatus = new HashMap<Long, TransactionStatus>();
+		liveAbortsGeneratedByLocal = new HashMap<Long, Abort>();
+		offlineTransactionsCommittedAndAtServer = new HashSet<Pair<Long, Long>>();
+		localCommunicationTable = new HashMap<Long, Pair<String, Integer>>();
+		lastTransactionSeenFromMachineFromServer = new HashMap<Long, Long>();
+		pendingSendArbitrationRounds = new ArrayList<ArbitrationRound>();
+		lastArbitrationDataLocalSequenceNumberSeenFromArbitrator = new HashMap<Long, Long>();
+
 
 		// Other init stuff
 		numberOfSlots = buffer.capacity();
 		setResizeThreshold();
+	}
+
+	// TODO: delete method
+	public synchronized void printSlots() {
+		long o = buffer.getOldestSeqNum();
+		long n = buffer.getNewestSeqNum();
+
+		int[] types = new int[10];
+
+		int num = 0;
+
+		int livec = 0;
+		int deadc = 0;
+		for (long i = o; i < (n + 1); i++) {
+			Slot s = buffer.getSlot(i);
+
+			Vector<Entry> entries = s.getEntries();
+
+			for (Entry e : entries) {
+				if (e.isLive()) {
+					int type = e.getType();
+					types[type] = types[type] + 1;
+					num++;
+					livec++;
+				} else {
+					deadc++;
+				}
+			}
+		}
+
+		for (int i = 0; i < 10; i++) {
+			System.out.println(i + "    " + types[i]);
+		}
+		System.out.println("Live count:   " + livec);
+		System.out.println("Dead count:   " + deadc);
+		System.out.println("Old:   " + o);
+		System.out.println("New:   " + n);
+		System.out.println("Size:   " + buffer.size());
+
+		// List<IoTString> strList = new ArrayList<IoTString>();
+		// for (int i = 0; i < 100; i++) {
+		// 	String keyA = "a" + i;
+		// 	String keyB = "b" + i;
+		// 	String keyC = "c" + i;
+		// 	String keyD = "d" + i;
+
+		// 	IoTString iKeyA = new IoTString(keyA);
+		// 	IoTString iKeyB = new IoTString(keyB);
+		// 	IoTString iKeyC = new IoTString(keyC);
+		// 	IoTString iKeyD = new IoTString(keyD);
+
+		// 	strList.add(iKeyA);
+		// 	strList.add(iKeyB);
+		// 	strList.add(iKeyC);
+		// 	strList.add(iKeyD);
+		// }
+
+
+		// for (Long l : commitMap.keySet()) {
+		// 	for (Long l2 : commitMap.get(l).keySet()) {
+		// 		for (KeyValue kv : commitMap.get(l).get(l2).getkeyValueUpdateSet()) {
+		// 			strList.remove(kv.getKey());
+		// 			System.out.print(kv.getKey() + "    ");
+		// 		}
+		// 	}
+		// }
+
+		// System.out.println();
+		// System.out.println();
+
+		// for (IoTString s : strList) {
+		// 	System.out.print(s + "    ");
+		// }
+		// System.out.println();
+		// System.out.println(strList.size());
 	}
 
 	/**
@@ -154,6 +240,9 @@ final public class Table {
 			array = new Slot[] {s};
 			// update local block chain
 			validateAndUpdate(array, true);
+		} else if (array.length == 1) {
+			// in case we did push the slot BUT we failed to init it
+			validateAndUpdate(array, true);
 		} else {
 			throw new Error("Error on initialization");
 		}
@@ -168,22 +257,30 @@ final public class Table {
 		validateAndUpdate(newslots, true);
 	}
 
-	// public String toString() {
-	// 	String retString = " Committed Table: \n";
-	// 	retString += "---------------------------\n";
-	// 	retString += commitedTable.toString();
+// public String toString() {
+// 	String retString = " Committed Table: \n";
+// 	retString += "---------------------------\n";
+// 	retString += commitedTable.toString();
 
-	// 	retString += "\n\n";
+// 	retString += "\n\n";
 
-	// 	retString += " Speculative Table: \n";
-	// 	retString += "---------------------------\n";
-	// 	retString += speculativeTable.toString();
+// 	retString += " Speculative Table: \n";
+// 	retString += "---------------------------\n";
+// 	retString += speculativeTable.toString();
 
-	// 	return retString;
-	// }
+// 	return retString;
+// }
+
+	public synchronized void addLocalCommunication(long arbitrator, String hostName, int portNumber) {
+		localCommunicationTable.put(arbitrator, new Pair<String, Integer>(hostName, portNumber));
+	}
 
 	public synchronized Long getArbitrator(IoTString key) {
 		return arbitratorTable.get(key);
+	}
+
+	public synchronized void close() {
+		cloud.close();
 	}
 
 	public synchronized IoTString getCommitted(IoTString key)  {
@@ -266,17 +363,21 @@ final public class Table {
 		}
 	}
 
-	public synchronized void update()  {
+	public synchronized boolean update()  {
 		try {
 			Slot[] newSlots = cloud.getSlots(sequenceNumber + 1);
 			validateAndUpdate(newSlots, false);
 			sendToServer(null);
+
+			return true;
 		} catch (Exception e) {
-			e.printStackTrace();
+			// e.printStackTrace();
 		}
+
+		return false;
 	}
 
-	public synchronized boolean createNewKey(IoTString keyName, long machineId)  {
+	public synchronized boolean createNewKey(IoTString keyName, long machineId) throws ServerException {
 		while (true) {
 			if (arbitratorTable.get(keyName) != null) {
 				// There is already an arbitrator
@@ -291,7 +392,7 @@ final public class Table {
 		}
 	}
 
-	public void startTransaction() {
+	public synchronized void startTransaction() {
 		// Create a new transaction, invalidates any old pending transactions.
 		pendingTransactionBuilder = new PendingTransaction(localMachineId);
 	}
@@ -342,7 +443,35 @@ final public class Table {
 
 		pendingTransactionBuilder = new PendingTransaction(localMachineId);
 
-		sendToServer(null);
+		try {
+			sendToServer(null);
+		} catch (ServerException e) {
+
+			Set<Long> arbitratorTriedAndFailed = new HashSet<Long>();
+			for (Iterator<Transaction> iter = pendingTransactionQueue.iterator(); iter.hasNext(); ) {
+				Transaction transaction = iter.next();
+
+				if (arbitratorTriedAndFailed.contains(transaction.getArbitrator())) {
+					// Already contacted this client so ignore all attempts to contact this client
+					// to preserve ordering for arbitrator
+					continue;
+				}
+
+				Pair<Boolean, Boolean> sendReturn = sendTransactionToLocal(transaction);
+
+				if (sendReturn.getFirst()) {
+					// Failed to contact over local
+					arbitratorTriedAndFailed.add(transaction.getArbitrator());
+				} else {
+					// Successful contact or should not contact
+
+					if (sendReturn.getSecond()) {
+						// did arbitrate
+						iter.remove();
+					}
+				}
+			}
+		}
 
 		return transactionStatus;
 	}
@@ -369,17 +498,11 @@ final public class Table {
 		bufferResizeThreshold = resizeLower - 1 + random.nextInt(numberOfSlots - resizeLower);
 	}
 
-	private boolean sendToServer(NewKey newKey) {
+	private boolean sendToServer(NewKey newKey) throws ServerException {
 
 		try {
 			// While we have stuff that needs inserting into the block chain
-			while ((pendingTransactionQueue.size() > 0) || (pendingSendArbitrationEntries.size() > 0) || (newKey != null)) {
-
-				// try {
-				// 	Thread.sleep(300);
-				// } catch (Exception e) {
-
-				// }
+			while ((pendingTransactionQueue.size() > 0) || (pendingSendArbitrationRounds.size() > 0) || (newKey != null)) {
 
 				// Create the slot
 				Slot slot = new Slot(this, sequenceNumber + 1, localMachineId, buffer.getSlot(sequenceNumber).getHMAC());
@@ -410,16 +533,34 @@ final public class Table {
 				}
 
 				// Try to send to the server
-				Pair<Boolean, Slot[]> sendSlotsReturn = sendSlotsToServer(slot, newSize);
+				ThreeTuple<Boolean, Boolean, Slot[]> sendSlotsReturn = sendSlotsToServer(slot, newSize, newKey != null);
 
-				if (sendSlotsReturn.getFirst()) {
+				// if (sendSlotsReturn.getSecond()) {
+				// 	System.out.println("Second was true");
+				// }
+
+
+				if (/*sendSlotsReturn.getSecond() || */sendSlotsReturn.getFirst()) {
 					// Did insert into the block chain
 
-					// New Key was successfully inserted into the block chain so dont want to insert it again
-					newKey = null;
+					if (sendSlotsReturn.getFirst()) {
+						// This slot was what was inserted not a previous slot
+
+						// New Key was successfully inserted into the block chain so dont want to insert it again
+						newKey = null;
+					}
 
 					// Remove the aborts and commit parts that were sent from the pending to send queue
-					pendingSendArbitrationEntries.removeAll(pendingSendArbitrationEntriesToDelete);
+					for (Iterator<ArbitrationRound> iter = pendingSendArbitrationRounds.iterator(); iter.hasNext(); ) {
+						ArbitrationRound round = iter.next();
+						round.removeParts(pendingSendArbitrationEntriesToDelete);
+
+						if (round.isDoneSending()) {
+							// Sent all the parts
+							iter.remove();
+						}
+					}
+
 
 					for (Transaction transaction : transactionPartsSent.keySet()) {
 
@@ -454,15 +595,15 @@ final public class Table {
 				pendingSendArbitrationEntriesToDelete.clear();
 				transactionPartsSent.clear();
 
-				if (sendSlotsReturn.getSecond().length != 0) {
+				if (sendSlotsReturn.getThird().length != 0) {
 					// insert into the local block chain
-					validateAndUpdate(sendSlotsReturn.getSecond(), true);
+					validateAndUpdate(sendSlotsReturn.getThird(), true);
 				}
 			}
 		} catch (ServerException e) {
 
 			if (e.getType() != ServerException.TypeInputTimeout) {
-				e.printStackTrace();
+				// e.printStackTrace();
 
 				// Nothing was able to be sent to the server so just clear these data structures
 				for (Transaction transaction : transactionPartsSent.keySet()) {
@@ -471,34 +612,305 @@ final public class Table {
 						transaction.setSequenceNumber(-1);
 					}
 				}
-
-				pendingSendArbitrationEntriesToDelete.clear();
-				transactionPartsSent.clear();
 			} else {
 				// There was a partial send to the server
+				hadPartialSendToServer = true;
 			}
+
+			pendingSendArbitrationEntriesToDelete.clear();
+			transactionPartsSent.clear();
+
+			throw e;
 		}
 
 		return newKey == null;
 	}
 
-	private Pair<Boolean, Slot[]> sendSlotsToServer(Slot slot, int newSize)  throws ServerException {
+	private Pair<Boolean, Boolean> sendTransactionToLocal(Transaction transaction) {
 
-		boolean inserted = true;
+		// Get the devices local communications
+		Pair<String, Integer> localCommunicationInformation = localCommunicationTable.get(transaction.getArbitrator());
+
+		if (localCommunicationInformation == null) {
+			// Cant talk to that device locally so do nothing
+			return new Pair<Boolean, Boolean>(false, false);
+		}
+
+		// Get the size of the send data
+		int sendDataSize = Integer.BYTES + Long.BYTES;
+		for (TransactionPart part : transaction.getParts().values()) {
+			sendDataSize += part.getSize();
+		}
+
+		Long lastArbitrationDataLocalSequenceNumber = (long) - 1;
+		if (lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(transaction.getArbitrator()) != null) {
+			lastArbitrationDataLocalSequenceNumber = lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(transaction.getArbitrator());
+		}
+
+		// Make the send data size
+		byte[] sendData = new byte[sendDataSize];
+		ByteBuffer bbEncode = ByteBuffer.wrap(sendData);
+
+		// Encode the data
+		bbEncode.putLong(lastArbitrationDataLocalSequenceNumber);
+		bbEncode.putInt(transaction.getParts().size());
+		for (TransactionPart part : transaction.getParts().values()) {
+			part.encode(bbEncode);
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+		System.out.println("================================");
+		System.out.println("Sending Locally");
+		for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+			System.out.println(kv);
+		}
+
+
+
+
+
+
+
+
+
+
+
+		// Send by local
+		byte[] returnData = cloud.sendLocalData(sendData, localCommunicationInformation.getFirst(), localCommunicationInformation.getSecond());
+
+
+		System.out.println("--------------------------------");
+		System.out.println();
+
+		if (returnData == null) {
+			// Could not contact server
+			return new Pair<Boolean, Boolean>(true, false);
+		}
+
+		// Decode the data
+		ByteBuffer bbDecode = ByteBuffer.wrap(returnData);
+		boolean didCommit = bbDecode.get() == 1;
+		boolean couldArbitrate = bbDecode.get() == 1;
+		int numberOfEntries = bbDecode.getInt();
+		boolean foundAbort = false;
+
+		for (int i = 0; i < numberOfEntries; i++) {
+			byte type = bbDecode.get();
+			if (type == Entry.TypeAbort) {
+				Abort abort = (Abort)Abort.decode(null, bbDecode);
+
+				if ((abort.getTransactionMachineId() == localMachineId) && (abort.getTransactionClientLocalSequenceNumber() == transaction.getClientLocalSequenceNumber())) {
+					foundAbort = true;
+				}
+
+				processEntry(abort);
+			} else if (type == Entry.TypeCommitPart) {
+				CommitPart commitPart = (CommitPart)CommitPart.decode(null, bbDecode);
+				processEntry(commitPart);
+			}
+		}
+
+		updateLiveStateFromLocal();
+
+		if (couldArbitrate) {
+			TransactionStatus status =  transaction.getTransactionStatus();
+			if (didCommit) {
+				status.setStatus(TransactionStatus.StatusCommitted);
+			} else {
+				status.setStatus(TransactionStatus.StatusAborted);
+			}
+		} else {
+			if (foundAbort) {
+				TransactionStatus status =  transaction.getTransactionStatus();
+				status.setStatus(TransactionStatus.StatusAborted);
+				return new Pair<Boolean, Boolean>(false, false);
+			}
+		}
+
+		return new Pair<Boolean, Boolean>(false, true);
+	}
+
+	public synchronized byte[] acceptDataFromLocal(byte[] data) {
+		// Decode the data
+		ByteBuffer bbDecode = ByteBuffer.wrap(data);
+		long lastArbitratedSequenceNumberSeen = bbDecode.getLong();
+		int numberOfParts = bbDecode.getInt();
+
+		// If we did commit a transaction or not
+		boolean didCommit = false;
+		boolean couldArbitrate = false;
+
+		if (numberOfParts != 0) {
+
+			// decode the transaction
+			Transaction transaction = new Transaction();
+			for (int i = 0; i < numberOfParts; i++) {
+				bbDecode.get();
+				TransactionPart newPart = (TransactionPart)TransactionPart.decode(null, bbDecode);
+				transaction.addPartDecode(newPart);
+			}
+
+			// Arbitrate on transaction and pull relevant return data
+			Pair<Boolean, Boolean> localArbitrateReturn = arbitrateOnLocalTransaction(transaction);
+			couldArbitrate = localArbitrateReturn.getFirst();
+			didCommit = localArbitrateReturn.getSecond();
+
+			updateLiveStateFromLocal();
+
+			// Transaction was sent to the server so keep track of it to prevent double commit
+			if (transaction.getSequenceNumber() != -1) {
+				offlineTransactionsCommittedAndAtServer.add(transaction.getId());
+			}
+		}
+
+		// The data to send back
+		int returnDataSize = 0;
+		List<Entry> unseenArbitrations = new ArrayList<Entry>();
+
+		// Get the aborts to send back
+		List<Long> abortLocalSequenceNumbers = new ArrayList<Long >(liveAbortsGeneratedByLocal.keySet());
+		Collections.sort(abortLocalSequenceNumbers);
+		for (Long localSequenceNumber : abortLocalSequenceNumbers) {
+			if (localSequenceNumber <= lastArbitratedSequenceNumberSeen) {
+				continue;
+			}
+
+			Abort abort = liveAbortsGeneratedByLocal.get(localSequenceNumber);
+			unseenArbitrations.add(abort);
+			returnDataSize += abort.getSize();
+		}
+
+		// Get the commits to send back
+		Map<Long, Commit> commitForClientTable = liveCommitsTable.get(localMachineId);
+		if (commitForClientTable != null) {
+			List<Long> commitLocalSequenceNumbers = new ArrayList<Long>(commitForClientTable.keySet());
+			Collections.sort(commitLocalSequenceNumbers);
+
+			for (Long localSequenceNumber : commitLocalSequenceNumbers) {
+				Commit commit = commitForClientTable.get(localSequenceNumber);
+
+				if (localSequenceNumber <= lastArbitratedSequenceNumberSeen) {
+					continue;
+				}
+
+				System.out.println("---");
+				for (KeyValue kv : commit.getKeyValueUpdateSet()) {
+					System.out.println("Sending Commit Locally:  " + kv);
+				}
+				System.out.println("---");
+
+				unseenArbitrations.addAll(commit.getParts().values());
+
+				for (CommitPart commitPart : commit.getParts().values()) {
+					returnDataSize += commitPart.getSize();
+				}
+			}
+		}
+
+		// Number of arbitration entries to decode
+		returnDataSize += 2 * Integer.BYTES;
+
+		// Boolean of did commit or not
+		if (numberOfParts != 0) {
+			returnDataSize += Byte.BYTES;
+		}
+
+		// Data to send Back
+		byte[] returnData = new byte[returnDataSize];
+		ByteBuffer bbEncode = ByteBuffer.wrap(returnData);
+
+		if (numberOfParts != 0) {
+			if (didCommit) {
+				bbEncode.put((byte)1);
+			} else {
+				bbEncode.put((byte)0);
+			}
+			if (couldArbitrate) {
+				bbEncode.put((byte)1);
+			} else {
+				bbEncode.put((byte)0);
+			}
+		}
+
+		bbEncode.putInt(unseenArbitrations.size());
+		for (Entry entry : unseenArbitrations) {
+			entry.encode(bbEncode);
+		}
+
+		return returnData;
+	}
+
+	private ThreeTuple<Boolean, Boolean, Slot[]> sendSlotsToServer(Slot slot, int newSize, boolean isNewKey)  throws ServerException {
+
+		boolean attemptedToSendToServerTmp = attemptedToSendToServer;
+		attemptedToSendToServer = true;
+
+		boolean inserted = false;
+		boolean lastTryInserted = false;
 
 		Slot[] array = cloud.putSlot(slot, newSize);
 		if (array == null) {
 			array = new Slot[] {slot};
 			rejectedSlotList.clear();
+			inserted = true;
 		}	else {
 			if (array.length == 0) {
 				throw new Error("Server Error: Did not send any slots");
 			}
-			rejectedSlotList.add(slot.getSequenceNumber());
-			inserted = false;
+
+			// if (attemptedToSendToServerTmp) {
+			if (hadPartialSendToServer) {
+
+				boolean isInserted = false;
+				for (Slot s : array) {
+					if ((s.getSequenceNumber() == slot.getSequenceNumber()) && (s.getMachineID() == localMachineId)) {
+						isInserted = true;
+						break;
+					}
+				}
+
+				for (Slot s : array) {
+					if (isInserted) {
+						break;
+					}
+
+					// Process each entry in the slot
+					for (Entry entry : s.getEntries()) {
+
+						if (entry.getType() == Entry.TypeLastMessage) {
+							LastMessage lastMessage = (LastMessage)entry;
+
+							if ((lastMessage.getMachineID() == localMachineId) && (lastMessage.getSequenceNumber() == slot.getSequenceNumber())) {
+								isInserted = true;
+								break;
+							}
+						}
+					}
+				}
+
+				if (!isInserted) {
+					rejectedSlotList.add(slot.getSequenceNumber());
+					lastTryInserted = false;
+				} else {
+					lastTryInserted = true;
+				}
+			} else {
+				rejectedSlotList.add(slot.getSequenceNumber());
+				lastTryInserted = false;
+			}
 		}
 
-		return new Pair<Boolean, Slot[]>(inserted, array);
+		return new ThreeTuple<Boolean, Boolean, Slot[]>(inserted, lastTryInserted, array);
 	}
 
 	/**
@@ -545,22 +957,33 @@ final public class Table {
 		transactionPartsSent.clear();
 		pendingSendArbitrationEntriesToDelete.clear();
 
-		// Insert pending arbitration data
-		for (Entry arbitrationData : pendingSendArbitrationEntries) {
+		for (ArbitrationRound round : pendingSendArbitrationRounds) {
+			boolean isFull = false;
+			round.generateParts();
+			List<Entry> parts = round.getParts();
 
-			// If it is an abort then we need to set some information
-			if (arbitrationData instanceof Abort) {
-				((Abort)arbitrationData).setSequenceNumber(slot.getSequenceNumber());
+			// Insert pending arbitration data
+			for (Entry arbitrationData : parts) {
+
+				// If it is an abort then we need to set some information
+				if (arbitrationData instanceof Abort) {
+					((Abort)arbitrationData).setSequenceNumber(slot.getSequenceNumber());
+				}
+
+				if (!slot.hasSpace(arbitrationData)) {
+					// No space so cant do anything else with these data entries
+					isFull = true;
+					break;
+				}
+
+				// Add to this current slot and add it to entries to delete
+				slot.addEntry(arbitrationData);
+				pendingSendArbitrationEntriesToDelete.add(arbitrationData);
 			}
 
-			if (!slot.hasSpace(arbitrationData)) {
-				// No space so cant do anything else with these data entries
+			if (isFull) {
 				break;
 			}
-
-			// Add to this current slot and add it to entries to delete
-			slot.addEntry(arbitrationData);
-			pendingSendArbitrationEntriesToDelete.add(arbitrationData);
 		}
 
 		// Insert as many transactions as possible while keeping order
@@ -795,6 +1218,12 @@ final public class Table {
 		sequenceNumber = newSlots[newSlots.length - 1].getSequenceNumber();
 
 		updateLiveStateFromServer();
+
+		// No Need to remember after we pulled from the server
+		offlineTransactionsCommittedAndAtServer.clear();
+
+		// This is invalidated now
+		hadPartialSendToServer = false;
 	}
 
 	private void updateLiveStateFromServer() {
@@ -920,7 +1349,7 @@ final public class Table {
 		newTransactionParts.clear();
 	}
 
-	public void arbitrateFromServer() {
+	private void arbitrateFromServer() {
 
 		if (liveTransactionBySequenceNumberTable.size() == 0) {
 			// Nothing to arbitrate on so move on
@@ -936,12 +1365,18 @@ final public class Table {
 
 		// The last transaction arbitrated on
 		long lastTransactionCommitted = -1;
+		Set<Abort> generatedAborts = new HashSet<Abort>();
 
 		for (Long transactionSequenceNumber : transactionSequenceNumbers) {
 			Transaction transaction = liveTransactionBySequenceNumberTable.get(transactionSequenceNumber);
 
 			// Check if this machine arbitrates for this transaction if not then we cant arbitrate this transaction
 			if (transaction.getArbitrator() != localMachineId) {
+				continue;
+			}
+
+			if (offlineTransactionsCommittedAndAtServer.contains(transaction.getId())) {
+				// We have seen this already locally so dont commit again
 				continue;
 			}
 
@@ -952,6 +1387,15 @@ final public class Table {
 				break;
 			}
 
+			// update the largest transaction seen by arbitrator from server
+			if (lastTransactionSeenFromMachineFromServer.get(transaction.getMachineId()) == null) {
+				lastTransactionSeenFromMachineFromServer.put(transaction.getMachineId(), transaction.getClientLocalSequenceNumber());
+			} else {
+				Long lastTransactionSeenFromMachine = lastTransactionSeenFromMachineFromServer.get(transaction.getMachineId());
+				if (transaction.getClientLocalSequenceNumber() > lastTransactionSeenFromMachine) {
+					lastTransactionSeenFromMachineFromServer.put(transaction.getMachineId(), transaction.getClientLocalSequenceNumber());
+				}
+			}
 
 			if (transaction.evaluateGuard(committedKeyValueTable, speculativeTableTmp, null)) {
 				// Guard evaluated as true
@@ -972,22 +1416,25 @@ final public class Table {
 				                           transaction.getClientLocalSequenceNumber(),
 				                           transaction.getSequenceNumber(),
 				                           transaction.getMachineId(),
-				                           transaction.getArbitrator());
+				                           transaction.getArbitrator(),
+				                           localArbitrationSequenceNumber);
+				localArbitrationSequenceNumber++;
 
-				// Add the abort to the queue of aborts to send out
-				pendingSendArbitrationEntries.add(newAbort);
+				generatedAborts.add(newAbort);
 
 				// Insert the abort so we can process
 				processEntry(newAbort);
 			}
 		}
 
+		Commit newCommit = null;
+
 		// If there is something to commit
 		if (speculativeTableTmp.size() != 0) {
 
 			// Create the commit and increment the commit sequence number
-			Commit newCommit = new Commit(localCommitSequenceNumber, localMachineId, lastTransactionCommitted);
-			localCommitSequenceNumber++;
+			newCommit = new Commit(localArbitrationSequenceNumber, localMachineId, lastTransactionCommitted);
+			localArbitrationSequenceNumber++;
 
 			// Add all the new keys to the commit
 			for (KeyValue kv : speculativeTableTmp.values()) {
@@ -998,34 +1445,58 @@ final public class Table {
 			newCommit.createCommitParts();
 
 			// Append all the commit parts to the end of the pending queue waiting for sending to the server
-			pendingSendArbitrationEntries.addAll(newCommit.getParts().values());
 
 			// Insert the commit so we can process it
 			for (CommitPart commitPart : newCommit.getParts().values()) {
 				processEntry(commitPart);
 			}
 		}
+
+
+		if ((newCommit != null) || (generatedAborts.size() > 0)) {
+			ArbitrationRound arbitrationRound = new ArbitrationRound(newCommit, generatedAborts);
+			pendingSendArbitrationRounds.add(arbitrationRound);
+
+			if (compactArbitrationData()) {
+				ArbitrationRound newArbitrationRound = pendingSendArbitrationRounds.get(pendingSendArbitrationRounds.size() - 1);
+				for (CommitPart commitPart : newArbitrationRound.getCommit().getParts().values()) {
+					processEntry(commitPart);
+				}
+			}
+		}
 	}
 
-	public void arbitrateOnLocalTransaction(Transaction transaction) {
+	private Pair<Boolean, Boolean> arbitrateOnLocalTransaction(Transaction transaction) {
 
 		// Check if this machine arbitrates for this transaction if not then we cant arbitrate this transaction
 		if (transaction.getArbitrator() != localMachineId) {
-			return;
+			return new Pair<Boolean, Boolean>(false, false);
 		}
 
 		if (!transaction.isComplete()) {
 			// Will arbitrate in incorrect order if we continue so just break
 			// Most likely this
-			return;
+			return new Pair<Boolean, Boolean>(false, false);
+		}
+
+		if (transaction.getMachineId() != localMachineId) {
+			// dont do this check for local transactions
+			if (lastTransactionSeenFromMachineFromServer.get(transaction.getMachineId()) != null) {
+				if (lastTransactionSeenFromMachineFromServer.get(transaction.getMachineId()) > transaction.getClientLocalSequenceNumber()) {
+					// We've have already seen this from the server
+
+					System.out.println("Local Arbitrate Seen Already from server, rejected");
+					return new Pair<Boolean, Boolean>(false, false);
+				}
+			}
 		}
 
 		if (transaction.evaluateGuard(committedKeyValueTable, null, null)) {
 			// Guard evaluated as true
 
 			// Create the commit and increment the commit sequence number
-			Commit newCommit = new Commit(localCommitSequenceNumber, localMachineId, -1);
-			localCommitSequenceNumber++;
+			Commit newCommit = new Commit(localArbitrationSequenceNumber, localMachineId, -1);
+			localArbitrationSequenceNumber++;
 
 			// Update the local changes so we can make the commit
 			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
@@ -1036,21 +1507,161 @@ final public class Table {
 			newCommit.createCommitParts();
 
 			// Append all the commit parts to the end of the pending queue waiting for sending to the server
-			pendingSendArbitrationEntries.addAll(newCommit.getParts().values());
+			ArbitrationRound arbitrationRound = new ArbitrationRound(newCommit, new HashSet<Abort>());
+			pendingSendArbitrationRounds.add(arbitrationRound);
 
-			// Insert the commit so we can process it
-			for (CommitPart commitPart : newCommit.getParts().values()) {
-				processEntry(commitPart);
+			if (compactArbitrationData()) {
+				ArbitrationRound newArbitrationRound = pendingSendArbitrationRounds.get(pendingSendArbitrationRounds.size() - 1);
+				for (CommitPart commitPart : newArbitrationRound.getCommit().getParts().values()) {
+					processEntry(commitPart);
+				}
+			} else {
+				// Insert the commit so we can process it
+				for (CommitPart commitPart : newCommit.getParts().values()) {
+					processEntry(commitPart);
+				}
 			}
 
-			TransactionStatus status = transaction.getTransactionStatus();
-			status.setStatus(TransactionStatus.StatusCommitted);
+			if (transaction.getMachineId() == localMachineId) {
+				TransactionStatus status = transaction.getTransactionStatus();
+				if (status != null) {
+					status.setStatus(TransactionStatus.StatusCommitted);
+				}
+			}
 
+			updateLiveStateFromLocal();
+			return new Pair<Boolean, Boolean>(true, true);
 		} else {
-			// Guard evaluated was false so create abort
-			TransactionStatus status = transaction.getTransactionStatus();
-			status.setStatus(TransactionStatus.StatusAborted);
+
+			if (transaction.getMachineId() == localMachineId) {
+				// For locally created messages update the status
+
+				// Guard evaluated was false so create abort
+				TransactionStatus status = transaction.getTransactionStatus();
+				if (status != null) {
+					status.setStatus(TransactionStatus.StatusAborted);
+				}
+			} else {
+
+				Set addAbortSet = new HashSet<Abort>();
+
+
+				// Create the abort
+				Abort newAbort = new Abort(null,
+				                           transaction.getClientLocalSequenceNumber(),
+				                           -1,
+				                           transaction.getMachineId(),
+				                           transaction.getArbitrator(),
+				                           localArbitrationSequenceNumber);
+				localArbitrationSequenceNumber++;
+
+				addAbortSet.add(newAbort);
+
+
+				// Append all the commit parts to the end of the pending queue waiting for sending to the server
+				ArbitrationRound arbitrationRound = new ArbitrationRound(null, addAbortSet);
+				pendingSendArbitrationRounds.add(arbitrationRound);
+
+				if (compactArbitrationData()) {
+					ArbitrationRound newArbitrationRound = pendingSendArbitrationRounds.get(pendingSendArbitrationRounds.size() - 1);
+					for (CommitPart commitPart : newArbitrationRound.getCommit().getParts().values()) {
+						processEntry(commitPart);
+					}
+				}
+			}
+
+			updateLiveStateFromLocal();
+			return new Pair<Boolean, Boolean>(true, false);
 		}
+	}
+
+	/**
+	 * Compacts the arbitration data my merging commits and aggregating aborts so that a single large push of commits can be done instead of many small updates
+	 */
+	private boolean compactArbitrationData() {
+
+
+		if (pendingSendArbitrationRounds.size() < 2) {
+			// Nothing to compact so do nothing
+			return false;
+		}
+
+		ArbitrationRound lastRound = pendingSendArbitrationRounds.get(pendingSendArbitrationRounds.size() - 1);
+		if (lastRound.didSendPart()) {
+			return false;
+		}
+
+		boolean hadCommit = (lastRound.getCommit() == null);
+		boolean gotNewCommit = false;
+
+		int numberToDelete = 1;
+		while (numberToDelete < pendingSendArbitrationRounds.size()) {
+			ArbitrationRound round = pendingSendArbitrationRounds.get(pendingSendArbitrationRounds.size() - numberToDelete - 1);
+
+			if (round.isFull() || round.didSendPart()) {
+				// Stop since there is a part that cannot be compacted and we need to compact in order
+				break;
+			}
+
+			if (round.getCommit() == null) {
+
+				// Try compacting aborts only
+				int newSize = round.getCurrentSize() + lastRound.getAbortsCount();
+				if (newSize > ArbitrationRound.MAX_PARTS) {
+					// Cant compact since it would be too large
+					break;
+				}
+				lastRound.addAborts(round.getAborts());
+			} else {
+
+				// Create a new larger commit
+				Commit newCommit = Commit.merge(lastRound.getCommit(), round.getCommit(), localArbitrationSequenceNumber);
+				localArbitrationSequenceNumber++;
+
+				// Create the commit parts so that we can count them
+				newCommit.createCommitParts();
+
+				// Calculate the new size of the parts
+				int newSize = newCommit.getNumberOfParts();
+				newSize += lastRound.getAbortsCount();
+				newSize += round.getAbortsCount();
+
+				if (newSize > ArbitrationRound.MAX_PARTS) {
+					// Cant compact since it would be too large
+					break;
+				}
+
+				// Set the new compacted part
+				lastRound.setCommit(newCommit);
+				lastRound.addAborts(round.getAborts());
+				gotNewCommit = true;
+			}
+
+			numberToDelete++;
+		}
+
+		if (numberToDelete != 1) {
+			// If there is a compaction
+
+			// Delete the previous pieces that are now in the new compacted piece
+			if (numberToDelete == pendingSendArbitrationRounds.size()) {
+				pendingSendArbitrationRounds.clear();
+			} else {
+				for (int i = 0; i < numberToDelete; i++) {
+					pendingSendArbitrationRounds.remove(pendingSendArbitrationRounds.size() - 1);
+				}
+			}
+
+			// Add the new compacted into the pending to send list
+			pendingSendArbitrationRounds.add(lastRound);
+
+			// Should reinsert into the commit processor
+			if (hadCommit && gotNewCommit) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -1136,10 +1747,18 @@ final public class Table {
 					lastCommitSeenSequenceNumber = lastCommitSeenSequenceNumberByArbitratorTable.get(commit.getMachineId());
 				}
 
+				// Update the last arbitration data that we have seen so far
+				if (lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(commit.getMachineId()) != null) {
 
-
-
-
+					long lastArbitrationSequenceNumber = lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(commit.getMachineId());
+					if (commit.getSequenceNumber() > lastArbitrationSequenceNumber) {
+						// Is larger
+						lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.put(commit.getMachineId(), commit.getSequenceNumber());
+					}
+				} else {
+					// Never seen any data from this arbitrator so record the first one
+					lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.put(commit.getMachineId(), commit.getSequenceNumber());
+				}
 
 				// We have already seen this commit before so need to do the full processing on this commit
 				if (commit.getSequenceNumber() <= lastCommitSeenSequenceNumber) {
@@ -1156,7 +1775,6 @@ final public class Table {
 
 					continue;
 				}
-
 
 				// If we got here then this is a brand new commit and needs full processing
 
@@ -1186,7 +1804,13 @@ final public class Table {
 				}
 
 				// Update the last seen sequence number from this arbitrator
-				lastCommitSeenSequenceNumberByArbitratorTable.put(commit.getMachineId(), commit.getSequenceNumber());
+				if (lastCommitSeenSequenceNumberByArbitratorTable.get(commit.getMachineId()) != null) {
+					if (commit.getSequenceNumber() > lastCommitSeenSequenceNumberByArbitratorTable.get(commit.getMachineId())) {
+						lastCommitSeenSequenceNumberByArbitratorTable.put(commit.getMachineId(), commit.getSequenceNumber());
+					}
+				}
+
+
 
 				// Update the last transaction that was updated if we can
 				if (commit.getTransactionSequenceNumber() != -1) {
@@ -1201,11 +1825,17 @@ final public class Table {
 				// We processed a new commit that we havent seen before
 				didProcessANewCommit = true;
 
+
+
+				System.out.println("============");
 				// Update the committed table of keys and which commit is using which key
 				for (KeyValue kv : commit.getKeyValueUpdateSet()) {
+					System.out.println("Committing:  " + kv);
 					committedKeyValueTable.put(kv.getKey(), kv);
 					liveCommitsByKeyTable.put(kv.getKey(), commit);
 				}
+				System.out.println("--------------");
+				System.out.println();
 			}
 		}
 
@@ -1366,7 +1996,6 @@ final public class Table {
 			}
 		}
 	}
-
 
 	/**
 	 * Process this slot, entry by entry.  Also update the latest message sent by slot
@@ -1537,19 +2166,44 @@ final public class Table {
 			previouslySeenAbort.setDead(); // Delete old version of the abort since we got a rescued newer version
 		}
 
+		if (entry.getTransactionArbitrator() == localMachineId) {
+			liveAbortsGeneratedByLocal.put(entry.getArbitratorLocalSequenceNumber(), entry);
+		}
+
 		if ((entry.getSequenceNumber() != -1) && (lastMessageTable.get(entry.getTransactionMachineId()).getFirst() >= entry.getSequenceNumber())) {
 
 			// The machine already saw this so it is dead
 			entry.setDead();
-			liveAbortTable.remove(entry);
+			liveAbortTable.remove(entry.getAbortId());
+
+			if (entry.getTransactionArbitrator() == localMachineId) {
+				liveAbortsGeneratedByLocal.remove(entry.getArbitratorLocalSequenceNumber());
+			}
+
 			return;
 		}
 
 
-		// update the transaction status
-		TransactionStatus status = outstandingTransactionStatus.remove(entry.getTransactionSequenceNumber());
-		if (status != null) {
-			status.setStatus(TransactionStatus.StatusAborted);
+		if (entry.getTransactionSequenceNumber() != -1) {
+			// update the transaction status if it was sent to the server
+			TransactionStatus status = outstandingTransactionStatus.remove(entry.getTransactionSequenceNumber());
+			if (status != null) {
+				status.setStatus(TransactionStatus.StatusAborted);
+			}
+		}
+
+		// Update the last arbitration data that we have seen so far
+		if (lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(entry.getTransactionArbitrator()) != null) {
+
+			long lastArbitrationSequenceNumber = lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(entry.getTransactionArbitrator());
+			if (entry.getSequenceNumber() > lastArbitrationSequenceNumber) {
+				// Is larger
+				lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.put(entry.getTransactionArbitrator(), entry.getSequenceNumber());
+			}
+
+		} else {
+			// Never seen any data from this arbitrator so record the first one
+			lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.put(entry.getTransactionArbitrator(), entry.getSequenceNumber());
 		}
 
 
@@ -1605,7 +2259,7 @@ final public class Table {
 		Map<Pair<Long, Integer>, CommitPart> commitPart = newCommitParts.get(entry.getMachineId());
 
 		if (commitPart == null) {
-			// Dont have a table for this machine Id yet so make one
+			// Don't have a table for this machine Id yet so make one
 			commitPart = new HashMap<Pair<Long, Integer>, CommitPart>();
 			newCommitParts.put(entry.getMachineId(), commitPart);
 		}
@@ -1658,6 +2312,10 @@ final public class Table {
 			if ((abort.getTransactionMachineId() == machineId) && (abort.getSequenceNumber() <= seqNum)) {
 				abort.setDead();
 				i.remove();
+
+				if (abort.getTransactionArbitrator() == localMachineId) {
+					liveAbortsGeneratedByLocal.remove(abort.getArbitratorLocalSequenceNumber());
+				}
 			}
 		}
 
@@ -1698,9 +2356,17 @@ final public class Table {
 		// Make sure the server is not playing any games
 		if (machineId == localMachineId) {
 
-			// We were not making any updates and we had a machine mismatch
-			if (lastMessageSeqNum != seqNum && !acceptUpdatesToLocal) {
-				throw new Error("Server Error: Mismatch on local machine sequence number, needed: " +  seqNum + " got: " + lastMessageSeqNum);
+			if (hadPartialSendToServer) {
+				// We were not making any updates and we had a machine mismatch
+				if (lastMessageSeqNum > seqNum && !acceptUpdatesToLocal) {
+					throw new Error("Server Error: Mismatch on local machine sequence number, needed at least: " +  lastMessageSeqNum  + " got: " + seqNum);
+				}
+
+			} else {
+				// We were not making any updates and we had a machine mismatch
+				if (lastMessageSeqNum != seqNum && !acceptUpdatesToLocal) {
+					throw new Error("Server Error: Mismatch on local machine sequence number, needed: " +  lastMessageSeqNum + " got: " + seqNum);
+				}
 			}
 		} else {
 			if (lastMessageSeqNum > seqNum) {

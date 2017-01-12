@@ -82,10 +82,6 @@ class CommitPart extends Entry{
         return sequenceNumber;
     }
 
-    public void setSequenceNumber(long _sequenceNumber) {
-        sequenceNumber = _sequenceNumber;
-    }
-
     static Entry decode(Slot s, ByteBuffer bb) {
         long machineId = bb.getLong();
         long sequenceNumber = bb.getLong();

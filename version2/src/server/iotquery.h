@@ -19,7 +19,7 @@ private:
 	void sendResponse(char *data, int length);
 	void getQuery();
 	void getDirectory();
-	void readData();
+	bool readData();
 	bool checkDirectory();
 	bool openStatusFile();
 	void updateStatusFile();
