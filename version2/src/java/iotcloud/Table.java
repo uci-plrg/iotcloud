@@ -557,7 +557,7 @@ final public class Table {
 							iter.remove();
 						}
 					}
-					
+
 					for (Transaction transaction : transactionPartsSent.keySet()) {
 
 
@@ -1044,53 +1044,6 @@ final public class Table {
 			}
 		}
 
-
-		// // Insert as many transactions as possible while keeping order
-		// for (Transaction transaction : pendingTransactionQueue) {
-
-		// 	// Set the transaction sequence number if it has yet to be inserted into the block chain
-		// 	if (!transaction.didSendAPartToServer()) {
-		// 		transaction.setSequenceNumber(slot.getSequenceNumber());
-		// 	}
-
-		// 	boolean ranOutOfSpace = false;
-
-		// 	while (true) {
-		// 		TransactionPart part = transaction.getNextPartToSend();
-
-		// 		if (part == null) {
-		// 			// Ran out of parts to send for this transaction so move on
-		// 			break;
-		// 		}
-
-		// 		if (slot.hasSpace(part)) {
-		// 			slot.addEntry(part);
-		// 			List<Integer> partsSent = transactionPartsSent.get(transaction);
-		// 			if (partsSent == null) {
-		// 				partsSent = new ArrayList<Integer>();
-		// 				transactionPartsSent.put(transaction, partsSent);
-		// 			}
-		// 			partsSent.add(part.getPartNumber());
-		// 			transactionPartsSent.put(transaction, partsSent);
-
-		// 			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
-		// 				System.out.println("Inserted Into Slot: " + kv);
-		// 			}
-
-		// 			ranOutOfSpace = true;
-		// 			break;
-
-		// 		} else {
-		// 			ranOutOfSpace = true;
-		// 			break;
-		// 		}
-		// 	}
-
-		// 	if (ranOutOfSpace) {
-		// 		break;
-		// 	}
-		// }
-
 		// Fill the remainder of the slot with rescue data
 		doOptionalRescue(slot, seenLiveSlot, currentRescueSequenceNumber, resize);
 
@@ -1406,12 +1359,6 @@ final public class Table {
 
 				// Add that part to the transaction
 				transaction.addPartDecode(part);
-
-				if (transaction.isComplete()) {
-					for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
-						System.out.println("Got Live Transaction   " + kv + "    " + part.getSequenceNumber());
-					}
-				}
 			}
 		}
 
@@ -1467,11 +1414,6 @@ final public class Table {
 				}
 			}
 
-
-			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
-				System.out.println("Arbitrating on:     " + kv);
-			}
-
 			if (transaction.evaluateGuard(committedKeyValueTable, speculativeTableTmp, null)) {
 				// Guard evaluated as true
 
@@ -1498,10 +1440,6 @@ final public class Table {
 
 				// Insert the abort so we can process
 				processEntry(newAbort);
-
-				for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
-					System.out.println("Abort From Server!!!!!!     " + kv);
-				}
 			}
 		}
 
@@ -1536,8 +1474,10 @@ final public class Table {
 
 			if (compactArbitrationData()) {
 				ArbitrationRound newArbitrationRound = pendingSendArbitrationRounds.get(pendingSendArbitrationRounds.size() - 1);
-				for (CommitPart commitPart : newArbitrationRound.getCommit().getParts().values()) {
-					processEntry(commitPart);
+				if (newArbitrationRound.getCommit() != null) {
+					for (CommitPart commitPart : newArbitrationRound.getCommit().getParts().values()) {
+						processEntry(commitPart);
+					}
 				}
 			}
 		}
@@ -1799,6 +1739,12 @@ final public class Table {
 			List<Long> commitSequenceNumbers = new ArrayList<Long>(commitForClientTable.keySet());
 			Collections.sort(commitSequenceNumbers);
 
+			// Get the last commit seen from this arbitrator
+			long lastCommitSeenSequenceNumber = -1;
+			if (lastCommitSeenSequenceNumberByArbitratorTable.get(arbitratorId) != null) {
+				lastCommitSeenSequenceNumber = lastCommitSeenSequenceNumberByArbitratorTable.get(arbitratorId);
+			}
+
 			// Go through each new commit one by one
 			for (int i = 0; i < commitSequenceNumbers.size(); i++) {
 				Long commitSequenceNumber = commitSequenceNumbers.get(i);
@@ -1816,12 +1762,6 @@ final public class Table {
 						commitForClientTable.remove(commit.getSequenceNumber());
 						continue;
 					}
-				}
-
-				// Get the last commit seen from this arbitrator
-				long lastCommitSeenSequenceNumber = -1;
-				if (lastCommitSeenSequenceNumberByArbitratorTable.get(commit.getMachineId()) != null) {
-					lastCommitSeenSequenceNumber = lastCommitSeenSequenceNumberByArbitratorTable.get(commit.getMachineId());
 				}
 
 				// Update the last arbitration data that we have seen so far
@@ -1885,6 +1825,8 @@ final public class Table {
 					if (commit.getSequenceNumber() > lastCommitSeenSequenceNumberByArbitratorTable.get(commit.getMachineId())) {
 						lastCommitSeenSequenceNumberByArbitratorTable.put(commit.getMachineId(), commit.getSequenceNumber());
 					}
+				} else {
+					lastCommitSeenSequenceNumberByArbitratorTable.put(commit.getMachineId(), commit.getSequenceNumber());
 				}
 
 
