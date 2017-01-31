@@ -84,9 +84,6 @@ final public class Table {
 	private Map<Long, Long> lastArbitrationDataLocalSequenceNumberSeenFromArbitrator = null;
 
 
-
-
-
 	public Table(String baseurl, String password, long _localMachineId, int listeningPort) {
 		localMachineId = _localMachineId;
 		cloud = new CloudComm(this, baseurl, password, listeningPort);
@@ -184,43 +181,18 @@ final public class Table {
 		System.out.println("Old:   " + o);
 		System.out.println("New:   " + n);
 		System.out.println("Size:   " + buffer.size());
+		System.out.println("Commits:   " + liveCommitsTable.size());
 
-		// List<IoTString> strList = new ArrayList<IoTString>();
-		// for (int i = 0; i < 100; i++) {
-		// 	String keyA = "a" + i;
-		// 	String keyB = "b" + i;
-		// 	String keyC = "c" + i;
-		// 	String keyD = "d" + i;
+		for (Long a : liveCommitsTable.keySet()) {
+			for (Long b : liveCommitsTable.get(a).keySet()) {
+				for (KeyValue kv : liveCommitsTable.get(a).get(b).getKeyValueUpdateSet()) {
+					System.out.print(kv + " ");
+				}
+				System.out.print("|| ");
+			}
+			System.out.println();
+		}
 
-		// 	IoTString iKeyA = new IoTString(keyA);
-		// 	IoTString iKeyB = new IoTString(keyB);
-		// 	IoTString iKeyC = new IoTString(keyC);
-		// 	IoTString iKeyD = new IoTString(keyD);
-
-		// 	strList.add(iKeyA);
-		// 	strList.add(iKeyB);
-		// 	strList.add(iKeyC);
-		// 	strList.add(iKeyD);
-		// }
-
-
-		// for (Long l : commitMap.keySet()) {
-		// 	for (Long l2 : commitMap.get(l).keySet()) {
-		// 		for (KeyValue kv : commitMap.get(l).get(l2).getkeyValueUpdateSet()) {
-		// 			strList.remove(kv.getKey());
-		// 			System.out.print(kv.getKey() + "    ");
-		// 		}
-		// 	}
-		// }
-
-		// System.out.println();
-		// System.out.println();
-
-		// for (IoTString s : strList) {
-		// 	System.out.print(s + "    ");
-		// }
-		// System.out.println();
-		// System.out.println(strList.size());
 	}
 
 	/**
@@ -559,10 +531,7 @@ final public class Table {
 					}
 
 					for (Transaction transaction : transactionPartsSent.keySet()) {
-
-
 						transaction.resetServerFailure();
-
 
 						// Update which transactions parts still need to be sent
 						transaction.removeSentParts(transactionPartsSent.get(transaction));
@@ -603,8 +572,7 @@ final public class Table {
 			}
 		} catch (ServerException e) {
 
-			System.out.println("Server Failure:   " + e.getType());
-
+			// System.out.println("Server Failure:   " + e.getType());
 
 			if (e.getType() != ServerException.TypeInputTimeout) {
 				// e.printStackTrace();
@@ -720,6 +688,7 @@ final public class Table {
 			part.encode(bbEncode);
 		}
 
+
 		// Send by local
 		byte[] returnData = cloud.sendLocalData(sendData, localCommunicationInformation.getFirst(), localCommunicationInformation.getSecond());
 
@@ -773,6 +742,7 @@ final public class Table {
 	}
 
 	public synchronized byte[] acceptDataFromLocal(byte[] data) {
+
 		// Decode the data
 		ByteBuffer bbDecode = ByteBuffer.wrap(data);
 		long lastArbitratedSequenceNumberSeen = bbDecode.getLong();
@@ -1557,7 +1527,6 @@ final public class Table {
 					status.setStatus(TransactionStatus.StatusAborted);
 				}
 			} else {
-
 				Set addAbortSet = new HashSet<Abort>();
 
 
@@ -1829,8 +1798,6 @@ final public class Table {
 					lastCommitSeenSequenceNumberByArbitratorTable.put(commit.getMachineId(), commit.getSequenceNumber());
 				}
 
-
-
 				// Update the last transaction that was updated if we can
 				if (commit.getTransactionSequenceNumber() != -1) {
 					Long lastTransactionNumber = lastArbitratedTransactionNumberByArbitratorTable.get(commit.getMachineId());
@@ -1843,8 +1810,6 @@ final public class Table {
 
 				// We processed a new commit that we havent seen before
 				didProcessANewCommit = true;
-
-
 
 				// Update the committed table of keys and which commit is using which key
 				for (KeyValue kv : commit.getKeyValueUpdateSet()) {

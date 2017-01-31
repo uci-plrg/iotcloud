@@ -96,8 +96,7 @@ class TransactionPart extends Entry {
         long clientLocalSequenceNumber = bb.getLong();
         int partNumber = bb.getInt();
         int dataSize = bb.getInt();
-        Boolean isLastPart = bb.get() == 1;
-
+        Boolean isLastPart = (bb.get() == 1);
         // Get the data
         byte[] data = new byte[dataSize];
         bb.get(data);

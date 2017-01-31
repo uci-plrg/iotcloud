@@ -17,7 +17,10 @@ import java.security.SecureRandom;
 
 class CloudComm {
 	private static final int SALT_SIZE = 8;
-	private static final int TIMEOUT_MILLIS = 100;
+	private static final int TIMEOUT_MILLIS = 25; // 100
+
+	/** Sets the size for the HMAC. */
+	static final int HMAC_SIZE = 32;
 
 	private String baseurl;
 	private Cipher encryptCipher;
@@ -366,8 +369,18 @@ class CloudComm {
 			return null;
 		}
 		try {
+
+			System.out.println("Passing Locally");
+
+			mac.update(sendData);
+			byte[] genmac = mac.doFinal();
+			byte[] totalData = new byte[sendData.length + genmac.length];
+			System.arraycopy(sendData, 0, totalData, 0, sendData.length);
+			System.arraycopy(genmac, 0, totalData, sendData.length, genmac.length);
+
 			// Encrypt the data for sending
-			byte[] encryptedData = encryptCipher.doFinal(sendData);
+			// byte[] encryptedData = encryptCipher.doFinal(totalData);
+			byte[] encryptedData = encryptCipher.doFinal(totalData);
 
 			// Open a TCP socket connection to a local device
 			Socket socket = new Socket(host, port);
@@ -385,10 +398,21 @@ class CloudComm {
 			input.readFully(returnData);
 			returnData = decryptCipher.doFinal(returnData);
 
-			// We are dont with this socket
+			// We are done with this socket
 			socket.close();
 
-			return returnData;
+			mac.update(returnData, 0, returnData.length - HMAC_SIZE);
+			byte[] realmac = mac.doFinal();
+			byte[] recmac = new byte[HMAC_SIZE];
+			System.arraycopy(returnData, returnData.length - realmac.length, recmac, 0, realmac.length);
+
+			if (!Arrays.equals(recmac, realmac))
+				throw new Error("Local Error: Invalid HMAC!  Potential Attack!");
+
+			byte[] returnData2 = new byte[lengthOfReturnData - recmac.length];
+			System.arraycopy(returnData, 0, returnData2, 0, returnData2.length);
+
+			return returnData2;
 		} catch (SocketTimeoutException e) {
 
 		} catch (BadPaddingException e) {
@@ -435,15 +459,33 @@ class CloudComm {
 				// Decrypt the data
 				readData = decryptCipher.doFinal(readData);
 
+				mac.update(readData, 0, readData.length - HMAC_SIZE);
+				byte[] genmac = mac.doFinal();
+				byte[] recmac = new byte[HMAC_SIZE];
+				System.arraycopy(readData, readData.length - recmac.length, recmac, 0, recmac.length);
+
+				if (!Arrays.equals(recmac, genmac))
+					throw new Error("Local Error: Invalid HMAC!  Potential Attack!");
+
+				byte[] returnData = new byte[readData.length - recmac.length];
+				System.arraycopy(readData, 0, returnData, 0, returnData.length);
+
 				// Process the data
-				byte[] sendData = table.acceptDataFromLocal(readData);
+				// byte[] sendData = table.acceptDataFromLocal(readData);
+				byte[] sendData = table.acceptDataFromLocal(returnData);
+
+				mac.update(sendData);
+				byte[] realmac = mac.doFinal();
+				byte[] totalData = new byte[sendData.length + realmac.length];
+				System.arraycopy(sendData, 0, totalData, 0, sendData.length);
+				System.arraycopy(realmac, 0, totalData, sendData.length, realmac.length);
 
 				// Encrypt the data for sending
-				sendData = encryptCipher.doFinal(sendData);
+				byte[] encryptedData = encryptCipher.doFinal(totalData);
 
 				// Send data to output (length of data, the data)
-				output.writeInt(sendData.length);
-				output.write(sendData, 0, sendData.length);
+				output.writeInt(encryptedData.length);
+				output.write(encryptedData, 0, encryptedData.length);
 				output.flush();
 
 				// close the socket
