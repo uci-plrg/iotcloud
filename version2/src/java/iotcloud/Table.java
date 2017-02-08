@@ -20,7 +20,7 @@ import java.nio.ByteBuffer;
  */
 
 final public class Table {
-	
+
 	/* Constants */
 	static final int FREE_SLOTS = 10; // Number of slots that should be kept free
 	static final int SKIP_THRESHOLD = 10;
@@ -55,6 +55,14 @@ final public class Table {
 	private long expectedsize;
 	private boolean didFindTableStatus = false;
 	private long currMaxSize = 0;
+
+	private Slot lastSlotAttemptedToSend = null;
+	private boolean lastIsNewKey = false;
+	private int lastNewSize = 0;
+	private Map<Transaction, List<Integer>> lastTransactionPartsSent = null;
+	private	List<Entry> lastPendingSendArbitrationEntriesToDelete = null;
+	private NewKey lastNewKey = null;
+
 
 	/* Data Structures  */
 	private Map<IoTString, KeyValue> committedKeyValueTable = null; // Table of committed key value pairs
@@ -183,7 +191,14 @@ final public class Table {
 		System.out.println("Old:   " + o);
 		System.out.println("New:   " + n);
 		System.out.println("Size:   " + buffer.size());
-		System.out.println("Commits:   " + liveCommitsTable.size());
+		// System.out.println("Commits:   " + liveCommitsTable.size());
+		System.out.println("pendingTrans:   " + pendingTransactionQueue.size());
+		System.out.println("Trans Status Out:   " + outstandingTransactionStatus.size());
+
+		for (Long k : lastArbitratedTransactionNumberByArbitratorTable.keySet()) {
+			System.out.println(k + ": " + lastArbitratedTransactionNumberByArbitratorTable.get(k));
+		}
+
 
 		for (Long a : liveCommitsTable.keySet()) {
 			for (Long b : liveCommitsTable.get(a).keySet()) {
@@ -231,19 +246,19 @@ final public class Table {
 		validateAndUpdate(newslots, true);
 	}
 
-// public String toString() {
-// 	String retString = " Committed Table: \n";
-// 	retString += "---------------------------\n";
-// 	retString += commitedTable.toString();
+	// public String toString() {
+	// 	String retString = " Committed Table: \n";
+	// 	retString += "---------------------------\n";
+	// 	retString += commitedTable.toString();
 
-// 	retString += "\n\n";
+	// 	retString += "\n\n";
 
-// 	retString += " Speculative Table: \n";
-// 	retString += "---------------------------\n";
-// 	retString += speculativeTable.toString();
+	// 	retString += " Speculative Table: \n";
+	// 	retString += "---------------------------\n";
+	// 	retString += speculativeTable.toString();
 
-// 	return retString;
-// }
+	// 	return retString;
+	// }
 
 	public synchronized void addLocalCommunication(long arbitrator, String hostName, int portNumber) {
 		localCommunicationTable.put(arbitrator, new Pair<String, Integer>(hostName, portNumber));
@@ -342,6 +357,9 @@ final public class Table {
 			Slot[] newSlots = cloud.getSlots(sequenceNumber + 1);
 			validateAndUpdate(newSlots, false);
 			sendToServer(null);
+
+
+			updateLiveTransactionsAndStatus();
 
 			return true;
 		} catch (Exception e) {
@@ -474,11 +492,215 @@ final public class Table {
 		bufferResizeThreshold = resizeLower - 1 + random.nextInt(numberOfSlots - resizeLower);
 	}
 
+
+	boolean lastInsertedNewKey = false;
+
 	private boolean sendToServer(NewKey newKey) throws ServerException {
+
+		boolean fromRetry = false;
+
+		try {
+			if (hadPartialSendToServer) {
+				Slot[] newSlots = cloud.getSlots(sequenceNumber + 1);
+				if (newSlots.length == 0) {
+					fromRetry = true;
+					ThreeTuple<Boolean, Boolean, Slot[]> sendSlotsReturn = sendSlotsToServer(lastSlotAttemptedToSend, lastNewSize, lastIsNewKey);
+
+					if (sendSlotsReturn.getFirst()) {
+						if (newKey != null) {
+							if (lastInsertedNewKey && (lastNewKey.getKey() == newKey.getKey()) && (lastNewKey.getMachineID() == newKey.getMachineID())) {
+								newKey = null;
+							}
+						}
+
+						for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+							transaction.resetServerFailure();
+
+							// Update which transactions parts still need to be sent
+							transaction.removeSentParts(lastTransactionPartsSent.get(transaction));
+
+							// Add the transaction status to the outstanding list
+							outstandingTransactionStatus.put(transaction.getSequenceNumber(), transaction.getTransactionStatus());
+
+							// Update the transaction status
+							transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentPartial);
+
+							// Check if all the transaction parts were successfully sent and if so then remove it from pending
+							if (transaction.didSendAllParts()) {
+								transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentFully);
+								pendingTransactionQueue.remove(transaction);
+							}
+						}
+					} else {
+
+						newSlots = sendSlotsReturn.getThird();
+
+						boolean isInserted = false;
+						for (Slot s : newSlots) {
+							if ((s.getSequenceNumber() == lastSlotAttemptedToSend.getSequenceNumber()) && (s.getMachineID() == localMachineId)) {
+								isInserted = true;
+								break;
+							}
+						}
+
+						for (Slot s : newSlots) {
+							if (isInserted) {
+								break;
+							}
+
+							// Process each entry in the slot
+							for (Entry entry : s.getEntries()) {
+
+								if (entry.getType() == Entry.TypeLastMessage) {
+									LastMessage lastMessage = (LastMessage)entry;
+									if ((lastMessage.getMachineID() == localMachineId) && (lastMessage.getSequenceNumber() == lastSlotAttemptedToSend.getSequenceNumber())) {
+										isInserted = true;
+										break;
+									}
+								}
+							}
+						}
+
+						if (isInserted) {
+							if (newKey != null) {
+								if (lastInsertedNewKey && (lastNewKey.getKey() == newKey.getKey()) && (lastNewKey.getMachineID() == newKey.getMachineID())) {
+									newKey = null;
+								}
+							}
+
+							for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+								transaction.resetServerFailure();
+
+								// Update which transactions parts still need to be sent
+								transaction.removeSentParts(lastTransactionPartsSent.get(transaction));
+
+								// Add the transaction status to the outstanding list
+								outstandingTransactionStatus.put(transaction.getSequenceNumber(), transaction.getTransactionStatus());
+
+								// Update the transaction status
+								transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentPartial);
+
+								// Check if all the transaction parts were successfully sent and if so then remove it from pending
+								if (transaction.didSendAllParts()) {
+									transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentFully);
+									pendingTransactionQueue.remove(transaction);
+								} else {
+									transaction.resetServerFailure();
+									// Set the transaction sequence number back to nothing
+									if (!transaction.didSendAPartToServer()) {
+										transaction.setSequenceNumber(-1);
+									}
+								}
+							}
+						}
+					}
+
+					for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+						transaction.resetServerFailure();
+						// Set the transaction sequence number back to nothing
+						if (!transaction.didSendAPartToServer()) {
+							transaction.setSequenceNumber(-1);
+						}
+					}
+
+					if (sendSlotsReturn.getThird().length != 0) {
+						// insert into the local block chain
+						validateAndUpdate(sendSlotsReturn.getThird(), true);
+					}
+					// continue;
+				} else {
+					boolean isInserted = false;
+					for (Slot s : newSlots) {
+						if ((s.getSequenceNumber() == lastSlotAttemptedToSend.getSequenceNumber()) && (s.getMachineID() == localMachineId)) {
+							isInserted = true;
+							break;
+						}
+					}
+
+					for (Slot s : newSlots) {
+						if (isInserted) {
+							break;
+						}
+
+						// Process each entry in the slot
+						for (Entry entry : s.getEntries()) {
+
+							if (entry.getType() == Entry.TypeLastMessage) {
+								LastMessage lastMessage = (LastMessage)entry;
+								if ((lastMessage.getMachineID() == localMachineId) && (lastMessage.getSequenceNumber() == lastSlotAttemptedToSend.getSequenceNumber())) {
+									isInserted = true;
+									break;
+								}
+							}
+						}
+					}
+
+					if (isInserted) {
+						if (newKey != null) {
+							if (lastInsertedNewKey && (lastNewKey.getKey() == newKey.getKey()) && (lastNewKey.getMachineID() == newKey.getMachineID())) {
+								newKey = null;
+							}
+						}
+
+						for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+							transaction.resetServerFailure();
+
+							// Update which transactions parts still need to be sent
+							transaction.removeSentParts(lastTransactionPartsSent.get(transaction));
+
+							// Add the transaction status to the outstanding list
+							outstandingTransactionStatus.put(transaction.getSequenceNumber(), transaction.getTransactionStatus());
+
+							// Update the transaction status
+							transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentPartial);
+
+							// Check if all the transaction parts were successfully sent and if so then remove it from pending
+							if (transaction.didSendAllParts()) {
+								transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentFully);
+								pendingTransactionQueue.remove(transaction);
+							} else {
+								transaction.resetServerFailure();
+								// Set the transaction sequence number back to nothing
+								if (!transaction.didSendAPartToServer()) {
+									transaction.setSequenceNumber(-1);
+								}
+							}
+						}
+					} else {
+						for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+							transaction.resetServerFailure();
+							// Set the transaction sequence number back to nothing
+							if (!transaction.didSendAPartToServer()) {
+								transaction.setSequenceNumber(-1);
+							}
+						}
+					}
+
+					// insert into the local block chain
+					validateAndUpdate(newSlots, true);
+				}
+			}
+		} catch (ServerException e) {
+			throw e;
+		}
+
 
 		try {
 			// While we have stuff that needs inserting into the block chain
 			while ((pendingTransactionQueue.size() > 0) || (pendingSendArbitrationRounds.size() > 0) || (newKey != null)) {
+				fromRetry = false;
+
+				if (hadPartialSendToServer) {
+					throw new Error("Should Be error free");
+				}
+
+
+
+				// If there is a new key with same name then end
+				if ((newKey != null) && (arbitratorTable.get(newKey.getKey()) != null)) {
+					System.out.println("New Key Fail");
+					return false;
+				}
 
 				// Create the slot
 				Slot slot = new Slot(this, sequenceNumber + 1, localMachineId, buffer.getSlot(sequenceNumber).getHMAC());
@@ -495,7 +717,7 @@ final public class Table {
 						transaction.resetNextPartToSend();
 
 						// Set the transaction sequence number back to nothing
-						if (!transaction.didSendAPartToServer()) {
+						if (!transaction.didSendAPartToServer() && !transaction.getServerFailure()) {
 							transaction.setSequenceNumber(-1);
 						}
 					}
@@ -508,13 +730,22 @@ final public class Table {
 					fillSlot(slot, true, newKey);
 				}
 
-				// Try to send to the server
+				lastSlotAttemptedToSend = slot;
+				lastIsNewKey = (newKey != null);
+				lastInsertedNewKey = insertedNewKey;
+				lastNewSize = newSize;
+				lastNewKey = newKey;
+				lastTransactionPartsSent = new HashMap<Transaction, List<Integer>>(transactionPartsSent);
+				lastPendingSendArbitrationEntriesToDelete = new ArrayList<Entry>(pendingSendArbitrationEntriesToDelete);
+
+
 				ThreeTuple<Boolean, Boolean, Slot[]> sendSlotsReturn = sendSlotsToServer(slot, newSize, newKey != null);
 
-				if (/*sendSlotsReturn.getSecond() || */sendSlotsReturn.getFirst()) {
+				if (sendSlotsReturn.getFirst()) {
+
 					// Did insert into the block chain
 
-					if (sendSlotsReturn.getFirst()) {
+					if (insertedNewKey) {
 						// This slot was what was inserted not a previous slot
 
 						// New Key was successfully inserted into the block chain so dont want to insert it again
@@ -548,16 +779,50 @@ final public class Table {
 						if (transaction.didSendAllParts()) {
 							transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentFully);
 							pendingTransactionQueue.remove(transaction);
+
+							for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+								System.out.println("Sent: " + kv + "  from: " + localMachineId + "   Slot:" + slot.getSequenceNumber() + "  Claimed:" + transaction.getSequenceNumber());
+							}
 						}
 					}
 				} else {
+
+					// if (!sendSlotsReturn.getSecond()) {
+					// 	for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+					// 		transaction.resetServerFailure();
+					// 	}
+					// } else {
+					// 	for (Transaction transaction : lastTransactionPartsSent.keySet()) {
+					// 		transaction.resetServerFailure();
+
+					// 		// Update which transactions parts still need to be sent
+					// 		transaction.removeSentParts(transactionPartsSent.get(transaction));
+
+					// 		// Add the transaction status to the outstanding list
+					// 		outstandingTransactionStatus.put(transaction.getSequenceNumber(), transaction.getTransactionStatus());
+
+					// 		// Update the transaction status
+					// 		transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentPartial);
+
+					// 		// Check if all the transaction parts were successfully sent and if so then remove it from pending
+					// 		if (transaction.didSendAllParts()) {
+					// 			transaction.getTransactionStatus().setStatus(TransactionStatus.StatusSentFully);
+					// 			pendingTransactionQueue.remove(transaction);
+
+					// 			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+					// 				System.out.println("Sent: " + kv + "  from: " + localMachineId + "   Slot:" + lastSlotAttemptedToSend.getSequenceNumber() + "  Claimed:" + transaction.getSequenceNumber());
+					// 			}
+					// 		}
+					// 	}
+					// }
+
 					// Reset which transaction to send
 					for (Transaction transaction : transactionPartsSent.keySet()) {
 						transaction.resetNextPartToSend();
-						transaction.resetNextPartToSend();
+						// transaction.resetNextPartToSend();
 
 						// Set the transaction sequence number back to nothing
-						if (!transaction.didSendAPartToServer()) {
+						if (!transaction.didSendAPartToServer() && !transaction.getServerFailure()) {
 							transaction.setSequenceNumber(-1);
 						}
 					}
@@ -572,9 +837,15 @@ final public class Table {
 					validateAndUpdate(sendSlotsReturn.getThird(), true);
 				}
 			}
+
 		} catch (ServerException e) {
 
-			// System.out.println("Server Failure:   " + e.getType());
+			System.out.println("Server Failure:   " + e.getType());
+			for (Transaction transaction : transactionPartsSent.keySet()) {
+				for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+					System.out.println("Sent Error: " + kv + "    " + e.getType());
+				}
+			}
 
 			if (e.getType() != ServerException.TypeInputTimeout) {
 				// e.printStackTrace();
@@ -584,13 +855,19 @@ final public class Table {
 					transaction.resetNextPartToSend();
 
 					// Set the transaction sequence number back to nothing
-					if (!transaction.didSendAPartToServer()) {
+					if (!transaction.didSendAPartToServer() && !transaction.getServerFailure()) {
 						transaction.setSequenceNumber(-1);
 					}
 				}
 			} else {
 				// There was a partial send to the server
 				hadPartialSendToServer = true;
+
+
+				// if (!fromRetry) {
+				// 	lastTransactionPartsSent = new HashMap<Transaction, List<Integer>>(transactionPartsSent);
+				// 	lastPendingSendArbitrationEntriesToDelete = new ArrayList<Entry>(pendingSendArbitrationEntriesToDelete);
+				// }
 
 				// Nothing was able to be sent to the server so just clear these data structures
 				for (Transaction transaction : transactionPartsSent.keySet()) {
@@ -665,7 +942,7 @@ final public class Table {
 
 		if (localCommunicationInformation == null) {
 			// Cant talk to that device locally so do nothing
-			return new Pair<Boolean, Boolean>(false, false);
+			return new Pair<Boolean, Boolean>(true, false);
 		}
 
 		// Get the size of the send data
@@ -989,9 +1266,14 @@ final public class Table {
 			Transaction transaction = pendingTransactionQueue.get(0);
 
 			// Set the transaction sequence number if it has yet to be inserted into the block chain
-			if ((!transaction.didSendAPartToServer() && !transaction.getServerFailure()) || (transaction.getSequenceNumber() == -1)) {
+			// if ((!transaction.didSendAPartToServer() && !transaction.getServerFailure()) || (transaction.getSequenceNumber() == -1)) {
+			// 	transaction.setSequenceNumber(slot.getSequenceNumber());
+			// }
+
+			if ((!transaction.didSendAPartToServer()) || (transaction.getSequenceNumber() == -1)) {
 				transaction.setSequenceNumber(slot.getSequenceNumber());
 			}
+
 
 			while (true) {
 				TransactionPart part = transaction.getNextPartToSend();
@@ -1241,8 +1523,6 @@ final public class Table {
 		updatePendingTransactionSpeculativeTable(didCommitOrSpeculate);
 	}
 
-
-	
 	private void initExpectedSize(long firstSequenceNumber, long numberOfSlots) {
 		if (didFindTableStatus) {
 			return;
@@ -1254,8 +1534,7 @@ final public class Table {
 
 	private void updateExpectedSize() {
 		expectedsize++;
-		if (expectedsize > currMaxSize)
-		{
+		if (expectedsize > currMaxSize) {
 			expectedsize = currMaxSize;
 		}
 	}
@@ -1274,7 +1553,7 @@ final public class Table {
 	}
 
 	private void updateCurrMaxSize(int newmaxsize) {
-		currMaxSize=newmaxsize;
+		currMaxSize = newmaxsize;
 	}
 
 
@@ -1282,7 +1561,7 @@ final public class Table {
 	 * Update the size of of the local buffer if it is needed.
 	 */
 	private void commitNewMaxSize() {
-		didFindTableStatus = false;		
+		didFindTableStatus = false;
 
 		// Resize the local slot buffer
 		if (numberOfSlots != currMaxSize) {
@@ -1342,6 +1621,9 @@ final public class Table {
 		newTransactionParts.clear();
 	}
 
+
+	private long lastSeqNumArbOn = 0;
+
 	private void arbitrateFromServer() {
 
 		if (liveTransactionBySequenceNumberTable.size() == 0) {
@@ -1363,10 +1645,24 @@ final public class Table {
 		for (Long transactionSequenceNumber : transactionSequenceNumbers) {
 			Transaction transaction = liveTransactionBySequenceNumberTable.get(transactionSequenceNumber);
 
+			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+				System.out.println("Arb Seen: " + kv + "   " + lastSeqNumArbOn + "    " + transactionSequenceNumber + "  " + localMachineId + "   " + transaction.getArbitrator());
+			}
+
+
 			// Check if this machine arbitrates for this transaction if not then we cant arbitrate this transaction
 			if (transaction.getArbitrator() != localMachineId) {
 				continue;
 			}
+
+			if (transactionSequenceNumber < lastSeqNumArbOn) {
+				continue;
+			}
+
+			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+				System.out.println("Arb Seen: " + kv + "   " + lastSeqNumArbOn + "    " + transactionSequenceNumber + "  " + localMachineId);
+			}
+
 
 			if (offlineTransactionsCommittedAndAtServer.contains(transaction.getId())) {
 				// We have seen this already locally so dont commit again
@@ -1379,6 +1675,11 @@ final public class Table {
 				// Most likely this
 				break;
 			}
+
+			for (KeyValue kv : transaction.getKeyValueUpdateSet()) {
+				System.out.println("Arb on: " + kv + "   " + lastSeqNumArbOn + "    " + transactionSequenceNumber + "  " + localMachineId);
+			}
+
 
 			// update the largest transaction seen by arbitrator from server
 			if (lastTransactionSeenFromMachineFromServer.get(transaction.getMachineId()) == null) {
@@ -1399,7 +1700,9 @@ final public class Table {
 				}
 
 				// Update what the last transaction committed was for use in batch commit
-				lastTransactionCommitted = transaction.getSequenceNumber();
+				lastTransactionCommitted = transactionSequenceNumber;
+
+				System.out.println("Commit Generated: " + lastTransactionCommitted + "   " + localMachineId);
 			} else {
 				// Guard evaluated was false so create abort
 
@@ -1417,6 +1720,10 @@ final public class Table {
 				// Insert the abort so we can process
 				processEntry(newAbort);
 			}
+
+			lastSeqNumArbOn = transactionSequenceNumber;
+
+			// liveTransactionBySequenceNumberTable.remove(transactionSequenceNumber);
 		}
 
 		Commit newCommit = null;
@@ -1739,6 +2046,30 @@ final public class Table {
 					}
 				}
 
+				// Update the last transaction that was updated if we can
+				if (commit.getTransactionSequenceNumber() != -1) {
+					Long lastTransactionNumber = lastArbitratedTransactionNumberByArbitratorTable.get(commit.getMachineId());
+
+					// Update the last transaction sequence number that the arbitrator arbitrated on
+					if ((lastTransactionNumber == null) || (lastTransactionNumber < commit.getTransactionSequenceNumber())) {
+						lastArbitratedTransactionNumberByArbitratorTable.put(commit.getMachineId(), commit.getTransactionSequenceNumber());
+					}
+				}
+
+
+				for (KeyValue kv : commit.getKeyValueUpdateSet()) {
+					System.out.println("Commit Seen: " + kv + "   " + commit.getTransactionSequenceNumber() + "   " + localMachineId);
+				}
+
+
+
+
+
+
+
+
+
+
 				// Update the last arbitration data that we have seen so far
 				if (lastArbitrationDataLocalSequenceNumberSeenFromArbitrator.get(commit.getMachineId()) != null) {
 
@@ -1802,16 +2133,6 @@ final public class Table {
 					}
 				} else {
 					lastCommitSeenSequenceNumberByArbitratorTable.put(commit.getMachineId(), commit.getSequenceNumber());
-				}
-
-				// Update the last transaction that was updated if we can
-				if (commit.getTransactionSequenceNumber() != -1) {
-					Long lastTransactionNumber = lastArbitratedTransactionNumberByArbitratorTable.get(commit.getMachineId());
-
-					// Update the last transaction sequence number that the arbitrator arbitrated on
-					if ((lastTransactionNumber == null) || (lastTransactionNumber < commit.getTransactionSequenceNumber())) {
-						lastArbitratedTransactionNumberByArbitratorTable.put(commit.getMachineId(), commit.getTransactionSequenceNumber());
-					}
 				}
 
 				// We processed a new commit that we havent seen before
@@ -2240,6 +2561,21 @@ final public class Table {
 	 * Process new commit entries and save them for future use.  Delete duplicates
 	 */
 	private void processEntry(CommitPart entry) {
+
+
+		// Update the last transaction that was updated if we can
+		if (entry.getTransactionSequenceNumber() != -1) {
+			Long lastTransactionNumber = lastArbitratedTransactionNumberByArbitratorTable.get(entry.getMachineId());
+
+			// Update the last transaction sequence number that the arbitrator arbitrated on
+			if ((lastTransactionNumber == null) || (lastTransactionNumber < entry.getTransactionSequenceNumber())) {
+				lastArbitratedTransactionNumberByArbitratorTable.put(entry.getMachineId(), entry.getTransactionSequenceNumber());
+			}
+		}
+
+
+
+
 		Map<Pair<Long, Integer>, CommitPart> commitPart = newCommitParts.get(entry.getMachineId());
 
 		if (commitPart == null) {
