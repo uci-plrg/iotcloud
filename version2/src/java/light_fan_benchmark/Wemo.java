@@ -27,7 +27,6 @@ public class Wemo {
 
 
 
-
     public void turnOff() throws IOException {
         IoTHTTP httpConnection = null;
         try {
@@ -37,9 +36,13 @@ public class Wemo {
             httpConnection.openConnection();
             httpConnection.setDoOutput(true);
             httpConnection.setRequestMethod("POST");
+            httpConnection.setRequestProperty("Connection", "close");
             httpConnection.setRequestProperty("Content-type", "text/xml; charset=\"utf-8\"");
             httpConnection.setRequestProperty("SOAPACTION", "\"urn:Belkin:service:basicevent:1#SetBinaryState\"");
-            httpConnection.setRequestProperty("Accept", "");
+            
+            httpConnection.setRequestProperty("User-Agent", "Java/1.8.0");
+            httpConnection.setRequestProperty("Host", "\"192.168.1.5:49153");
+            httpConnection.setRequestProperty("Accept", "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2");
 
             String reqXML = "<?xml version=\"1.0\" encoding=\"utf-8\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:SetBinaryState xmlns:u=\"urn:Belkin:service:basicevent:1\"><BinaryState>0</BinaryState></u:SetBinaryState></s:Body></s:Envelope>\n";
 

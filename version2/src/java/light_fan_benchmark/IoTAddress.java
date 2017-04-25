@@ -61,7 +61,7 @@ public class IoTAddress {
 		//e.g. http:// + inetAddress.getHostAddress() + strURLComplete
 		//     http://192.168.2.254/cgi-bin/mjpg/video.cgi?
 		return "http://" + inetAddress.getHostAddress() + strURLComplete;
-
+		
 	}
 
 	/**

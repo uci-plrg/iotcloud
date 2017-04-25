@@ -134,4 +134,18 @@ public class IoTDeviceAddress extends IoTAddress {
 	public boolean getIsDstPortWildcard() {
 		return isDstPortWildCard;
 	}
+
+
+	/**
+	 * getUrl() method
+	 *
+	 * @return  String
+	 */
+	public String getURL(String strURLComplete) {
+
+		//e.g. http:// + inetAddress.getHostAddress() + strURLComplete
+		//     http://192.168.2.254/cgi-bin/mjpg/video.cgi?
+		return "http://" + inetAddress.getHostAddress() + ":" + iDstPort + strURLComplete;
+		
+	}
 }

@@ -46,6 +46,7 @@ public class IoTHTTP {
 	public void setURL(String strUrlComplete) throws MalformedURLException {
 
 		url = new URL(iotDevAdd.getURL(strUrlComplete));
+		System.out.println(url.toString());
 
 	}
 
