@@ -14,6 +14,7 @@ class BulbController {
 
 
 
+
         byte[] bulbMacAdd = new byte[8];
         bulbMacAdd[0] = (byte)0xD0;
         bulbMacAdd[1] = (byte)0x73;
@@ -25,7 +26,7 @@ class BulbController {
         bulbMacAdd[7] = (byte)0x00;
 
 
-        IoTDeviceAddress devAddr = new IoTDeviceAddress("192.168.1.5", 56700, 56700, false, false);
+        IoTDeviceAddress devAddr = new IoTDeviceAddress("192.168.1.17", 56700, 56700, false, false);
         IoTUDP udp = new IoTUDP(devAddr);
         LightBulb bulb = new LifxLightBulb(udp, bulbMacAdd);
 
