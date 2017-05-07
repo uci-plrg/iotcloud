@@ -6,8 +6,12 @@ To run this example run:
     # Starts the light bulb controller
     ./run1.bash   
 
-    # For each lightbulb switch you need to run
-    ./run2.bash <a unique integer not equal to 321>
+    # Starts the fan controller
+    ./run3.bash   
 
 
-Dont forget to clear the server directory
+    # For each switch you need to run (can launch as many of these as desired as long as input number is different)
+    ./run2.bash <a unique integer not equal to 321 or 351>
+
+
+Dont forget to clear the cloud server directory
