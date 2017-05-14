@@ -77,6 +77,7 @@ class WemoController {
                 }
 
             } catch (Error e) {
+                e.printStackTrace();
 
                 Runtime runTime = Runtime.getRuntime();
                 runTime.exec("gpio mode 4 out");
