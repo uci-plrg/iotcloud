@@ -140,6 +140,12 @@ class CloudComm {
 			byte[] saltTmp = new byte[SALT_SIZE];
 			random.nextBytes(saltTmp);
 
+			for(int i = 0; i < SALT_SIZE;i++)
+			{
+				System.out.println((int)saltTmp[i]&255);
+			}
+
+
 			URL url = new URL(baseurl + "?req=setsalt");
 			
 			timer.startTime();

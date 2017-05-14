@@ -4,7 +4,7 @@
 #include "fcgio.h"
 #include "fcgi_stdio.h"
 
-#define DEFAULT_SIZE 128
+#define DEFAULT_SIZE 16
 #define OFFSET_MAX 0
 #define OFFSET_OLD 4
 #define OFFSET_NEW 12

@@ -7,7 +7,7 @@ package iotcloud;
  */
 
 class SlotBuffer {
-	static final int DEFAULT_SIZE = 128;
+	static final int DEFAULT_SIZE = 16;
 
 	private Slot[] array;
 	private int head;
