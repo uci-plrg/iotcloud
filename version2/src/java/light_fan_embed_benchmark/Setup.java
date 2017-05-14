@@ -29,7 +29,7 @@ class Setup {
 
 
         String pingTimerKey2 = "wemoController";
-        IoTString ipingTimerKey2 = new IoTString(pingTimerKey);
+        IoTString ipingTimerKey2 = new IoTString(pingTimerKey2);
 
 
         t1.createNewKey(ia1, 321);
