@@ -66,7 +66,7 @@ class Sensor {
 
 
 
-                Thread.sleep(1000);
+                Thread.sleep(5000);
 
             } catch (Error e) {
                 e.printStackTrace();
