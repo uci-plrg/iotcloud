@@ -1524,11 +1524,16 @@ final public class Table {
 
 
 		if (didFindTableStatus) {
-			expectedsize = (prevslots < ((long) numberOfSlots)) ? (int) prevslots : expectedsize;
+			// expectedsize = (prevslots < ((long) numberOfSlots)) ? (int) prevslots : expectedsize;
+			// System.out.println("Here2: " + expectedsize + "    " + numberOfSlots + "   " + prevslots);
+
 		} else {
 			expectedsize = (prevslots < ((long) numberOfSlots)) ? (int) prevslots : numberOfSlots;
+			// System.out.println("Here: " + expectedsize);
 		}
-		
+
+		// System.out.println(numberOfSlots);
+
 		didFindTableStatus = true;
 		currMaxSize = numberOfSlots;
 	}
@@ -1539,6 +1544,9 @@ final public class Table {
 		if (expectedsize > currMaxSize) {
 			expectedsize = currMaxSize;
 		}
+
+					// System.out.println("" + expectedsize);
+
 	}
 
 
