@@ -93,6 +93,7 @@ class LightsController {
 
             try {
 
+                System.out.println("Loop");
 
                 String pingTimer = Long.toString(System.currentTimeMillis());
                 IoTString ipingTimer = new IoTString(pingTimer);
@@ -114,6 +115,8 @@ class LightsController {
                         bulbs.get(i).turnOff();
                     }
                 }
+
+                
 
             } catch (Error e) {
 

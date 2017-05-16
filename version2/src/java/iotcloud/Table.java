@@ -1443,6 +1443,7 @@ final public class Table {
 		// Process each slots data
 		for (Slot slot : newSlots) {
 			processSlot(indexer, slot, acceptUpdatesToLocal, machineSet);
+
 			updateExpectedSize();
 		}
 
@@ -1516,16 +1517,25 @@ final public class Table {
 	}
 
 	private void initExpectedSize(long firstSequenceNumber, long numberOfSlots) {
-		if (didFindTableStatus) {
-			return;
-		}
+		// if (didFindTableStatus) {
+		// return;
+		// }
 		long prevslots = firstSequenceNumber;
-		expectedsize = (prevslots < ((long) numberOfSlots)) ? (int) prevslots : numberOfSlots;
+
+
+		if (didFindTableStatus) {
+			expectedsize = (prevslots < ((long) numberOfSlots)) ? (int) prevslots : expectedsize;
+		} else {
+			expectedsize = (prevslots < ((long) numberOfSlots)) ? (int) prevslots : numberOfSlots;
+		}
+		
+		didFindTableStatus = true;
 		currMaxSize = numberOfSlots;
 	}
 
 	private void updateExpectedSize() {
 		expectedsize++;
+
 		if (expectedsize > currMaxSize) {
 			expectedsize = currMaxSize;
 		}
