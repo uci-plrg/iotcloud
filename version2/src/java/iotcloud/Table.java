@@ -166,6 +166,9 @@ final public class Table {
 
 		int livec = 0;
 		int deadc = 0;
+
+		int casdasd = 0;
+
 		for (long i = o; i < (n + 1); i++) {
 			Slot s = buffer.getSlot(i);
 
@@ -174,6 +177,17 @@ final public class Table {
 			for (Entry e : entries) {
 				if (e.isLive()) {
 					int type = e.getType();
+
+
+					if(type == 6)
+					{
+						RejectedMessage rej = (RejectedMessage)e;
+						casdasd++;
+
+						System.out.println(rej.getMachineID());
+					}
+
+
 					types[type] = types[type] + 1;
 					num++;
 					livec++;
@@ -244,6 +258,9 @@ final public class Table {
 		// Just pull the latest slots from the server
 		Slot[] newslots = cloud.getSlots(sequenceNumber + 1);
 		validateAndUpdate(newslots, true);
+		sendToServer(null);
+					updateLiveTransactionsAndStatus();
+
 	}
 
 	// public String toString() {
