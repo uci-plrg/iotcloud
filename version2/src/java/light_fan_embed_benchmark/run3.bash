@@ -1,3 +1,3 @@
 #!/bin/sh
 
-java -cp .:../iotcloud/bin WemoController
+java -cp .:../iotcloud/bin Sensor

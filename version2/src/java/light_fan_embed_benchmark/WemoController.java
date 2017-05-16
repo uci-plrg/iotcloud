@@ -8,12 +8,6 @@ class WemoController {
         Table t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 351, -1);
         t1.rebuild();
 
-
-        String a = "fan";
-        IoTString ia = new IoTString(a);
-        t1.createNewKey(ia, 351);
-
-
         String a1 = "wemo1";
         String a2 = "wemo2";
 

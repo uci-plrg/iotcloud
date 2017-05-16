@@ -24,12 +24,20 @@ class Setup {
         IoTString ib2 = new IoTString(b2);
 
 
+        String c1 = "sensor";
+        IoTString ic1 = new IoTString(c1);
+
+
         String pingTimerKey = "bulbController";
         IoTString ipingTimerKey = new IoTString(pingTimerKey);
 
 
         String pingTimerKey2 = "wemoController";
         IoTString ipingTimerKey2 = new IoTString(pingTimerKey2);
+
+
+        String pingTimerKey3 = "sensorController";
+        IoTString ipingTimerKey3 = new IoTString(pingTimerKey3);
 
 
         t1.createNewKey(ia1, 321);
@@ -40,6 +48,10 @@ class Setup {
         t1.createNewKey(ib1, 351);
         t1.createNewKey(ib2, 351);
         t1.createNewKey(ipingTimerKey2, 351);
+
+
+        t1.createNewKey(ic1, 361);
+        t1.createNewKey(ipingTimerKey3, 361);
 
         t1.update();
     }
