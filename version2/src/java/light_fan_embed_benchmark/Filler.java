@@ -9,14 +9,6 @@ class Filler {
         Table t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 400, -1);
         t1.rebuild(); // update
 
-
-        String a1 = "bulb1";
-        String a2 = "bulb2";
-        String a3 = "bulb3";
-        IoTString ia1 = new IoTString(a1);
-        IoTString ia2 = new IoTString(a2);
-        IoTString ia3 = new IoTString(a3);
-
         String valueA = "on";
         String valueB = "off";
         IoTString iValueA = new IoTString(valueA);
@@ -28,21 +20,18 @@ class Filler {
 
         for (int i = 0; i < 10; i++) {
 
+
+            String a1 = "bulb" + (i % 100);
+            IoTString ia1 = new IoTString(a1);
+
+
+
             t1.update();
             t1.startTransaction();
             t1.addKV(ia1, iValueB);
             t1.commitTransaction();
 
 
-            t1.update();
-            t1.startTransaction();
-            t1.addKV(ia3, iValueB);
-            t1.commitTransaction();
-
-            t1.update();
-            t1.startTransaction();
-            t1.addKV(ia2, iValueB);
-            t1.commitTransaction();
 
         }
     }
