@@ -17,7 +17,17 @@ class Sensor {
 
         long start = System.currentTimeMillis();
         t1.rebuild();
-        
+
+
+        System.out.println("Sleeping......");
+
+         try {
+            Thread.sleep(10000);
+        } catch (Exception e) {
+
+        }
+
+        System.out.println("Pulling......");
         long stop1 = System.currentTimeMillis();
 
         t1.update();
