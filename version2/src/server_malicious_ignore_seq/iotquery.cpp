@@ -260,7 +260,7 @@ void IoTQuery::putSlot() {
 		return;
 	}
 
-	if (requestsequencenumber == 150)
+	if (requestsequencenumber == 110)
 	{
 		/* Send response acknowledging success */
 		char command[] = "putslot";
