@@ -7,6 +7,9 @@ class Sensor {
     public static void main(String[] args) throws Exception {
 
 
+        long pstart = System.currentTimeMillis();
+
+
         Table t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 361, -1);
 
         try {
@@ -29,6 +32,8 @@ class Sensor {
 
         System.out.println("Pulling......");
         long stop1 = System.currentTimeMillis();
+
+        System.out.println(stop1 - pstart);
 
         t1.update();
         long stop2 = System.currentTimeMillis();
