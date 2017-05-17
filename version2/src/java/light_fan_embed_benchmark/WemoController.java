@@ -20,10 +20,10 @@ class WemoController {
         keys.add(ia2);
 
 
-        IoTDeviceAddress devAddr1 = new IoTDeviceAddress("192.168.1.16", 49153, 49153, false, false);
+        IoTDeviceAddress devAddr1 = new IoTDeviceAddress("192.168.2.145", 49153, 49153, false, false);
         Wemo wemo1 = new Wemo(devAddr1);
 
-        IoTDeviceAddress devAddr2 = new IoTDeviceAddress("192.168.1.34", 49154, 49153, false, false);
+        IoTDeviceAddress devAddr2 = new IoTDeviceAddress("192.168.2.186", 49154, 49153, false, false);
         Wemo wemo2 = new Wemo(devAddr2);
 
         List<Wemo> wemos = new ArrayList<Wemo>();

@@ -19,7 +19,7 @@ class LightsController {
         bulbMacAdd1[6] = (byte)0x00;
         bulbMacAdd1[7] = (byte)0x00;
 
-        IoTDeviceAddress devAddr1 = new IoTDeviceAddress("192.168.1.4", 56700, 56700, false, false);
+        IoTDeviceAddress devAddr1 = new IoTDeviceAddress("192.168.2.216", 56700, 56700, false, false);
         IoTUDP udp1 = new IoTUDP(devAddr1);
         LightBulb bulb1 = new LifxLightBulb(udp1, bulbMacAdd1);
 
@@ -35,7 +35,7 @@ class LightsController {
         bulbMacAdd2[6] = (byte)0x00;
         bulbMacAdd2[7] = (byte)0x00;
 
-        IoTDeviceAddress devAddr2 = new IoTDeviceAddress("192.168.1.32", 56701, 56700, false, false);
+        IoTDeviceAddress devAddr2 = new IoTDeviceAddress("192.168.2.126", 56701, 56700, false, false);
         IoTUDP udp2 = new IoTUDP(devAddr2);
         LightBulb bulb2 = new LifxLightBulb(udp2, bulbMacAdd2);
 
@@ -51,7 +51,7 @@ class LightsController {
         bulbMacAdd3[6] = (byte)0x00;
         bulbMacAdd3[7] = (byte)0x00;
 
-        IoTDeviceAddress devAddr3 = new IoTDeviceAddress("192.168.1.33", 56702, 56700, false, false);
+        IoTDeviceAddress devAddr3 = new IoTDeviceAddress("192.168.2.232", 56702, 56700, false, false);
         IoTUDP udp3 = new IoTUDP(devAddr3);
         LightBulb bulb3 = new LifxLightBulb(udp3, bulbMacAdd3);
 
