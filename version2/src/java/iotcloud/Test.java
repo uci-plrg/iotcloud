@@ -59,6 +59,8 @@ public class Test {
         t1.initTable();
         System.out.println("T1 Ready");
 
+        long initTimeNet = timer.getTime();
+
         // Make the Keys
         System.out.println("Setting up keys");
         startTime = System.nanoTime();
@@ -70,7 +72,7 @@ public class Test {
         }
         endTime = System.nanoTime();
         long keysDt = endTime - startTime;
-        long keysNet = timer.getTime();
+        long keysNet = timer.getTime() - initTimeNet;
 
         System.out.println("Total Key Create Time: " + keysDt / 1000000);
         System.out.println("Total Key Create Time Network: " + keysNet / 1000000);
