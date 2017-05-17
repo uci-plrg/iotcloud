@@ -11,7 +11,7 @@ import java.util.ArrayList;
 
 public class Test {
 
-    public static final  int NUMBER_OF_TESTS = 25;
+    public static final  int NUMBER_OF_TESTS = 1000;
 
     public static void main(String[] args)  throws ServerException {
         if (args[0].equals("2")) {

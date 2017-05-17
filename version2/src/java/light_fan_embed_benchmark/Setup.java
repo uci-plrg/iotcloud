@@ -9,11 +9,21 @@ class Setup {
         t1.initTable();
 
 
-        for ( int i = 0; i < 200; i++) {
+        for ( int i = 0; i < 150; i++) {
+            
+            System.out.println(i);
+
             String a1 = "bulb" + i;
             IoTString ia1 = new IoTString(a1);
             t1.createNewKey(ia1, 321);
             t1.update();
+
+
+            // t1.update();
+            // t1.startTransaction();
+            // t1.addKV(ia1, ia1);
+            // t1.commitTransaction();
+
         }
 
 
