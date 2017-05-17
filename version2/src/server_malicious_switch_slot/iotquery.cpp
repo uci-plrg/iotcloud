@@ -158,7 +158,7 @@ void IoTQuery::getSlot() {
 		struct stat st;
 
 		int seqnt = seqn;
-		if (seqn > 150)
+		if (seqn > 45)
 		{
 			seqnt--;
 		}
