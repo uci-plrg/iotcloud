@@ -88,9 +88,9 @@ class LightsController {
         int counter = 0;
 
 
-        Table t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 321, -1);
+        Table t1 = null;
         try {
-            
+            t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 321, -1);
             t1.rebuild();
         } catch (Error e) {
 
