@@ -316,7 +316,9 @@ public class MainActivity extends AppCompatActivity {
 
             try {
                 Log.e("Ali::::", "Here1");
-                t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 1000, -1, MainActivity.this);
+                t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 1000, 6000, MainActivity.this);
+                t1.addLocalCommunication(353211, "192.168.2.192", 6000);
+
                 Log.e("Ali::::", "Here2");
                 t1.rebuild(); // update
                 Log.e("Ali::::", "Here3");

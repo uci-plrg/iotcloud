@@ -90,7 +90,9 @@ class LightsController {
 
         Table t1 = null;
         try {
-            t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 321, -1);
+            t1 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 321, 6000);
+            t1.addLocalCommunication(1000, "192.168.2.50", 6001);
+
             t1.rebuild();
         } catch (Error e) {
 
