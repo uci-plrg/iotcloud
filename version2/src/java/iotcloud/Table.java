@@ -22,7 +22,7 @@ import java.nio.ByteBuffer;
 final public class Table {
 
 	/* Constants */
-	static final int FREE_SLOTS = 10; // Number of slots that should be kept free
+	static final int FREE_SLOTS = 2; // Number of slots that should be kept free // 10
 	static final int SKIP_THRESHOLD = 10;
 	static final double RESIZE_MULTIPLE = 1.2;
 	static final double RESIZE_THRESHOLD = 0.75;
@@ -169,8 +169,15 @@ final public class Table {
 
 		int casdasd = 0;
 
+		int liveslo = 0;
+
 		for (long i = o; i < (n + 1); i++) {
 			Slot s = buffer.getSlot(i);
+
+
+			if (s.isLive()) {
+				liveslo++;
+			}
 
 			Vector<Entry> entries = s.getEntries();
 
@@ -179,8 +186,7 @@ final public class Table {
 					int type = e.getType();
 
 
-					if(type == 6)
-					{
+					if (type == 6) {
 						RejectedMessage rej = (RejectedMessage)e;
 						casdasd++;
 
@@ -201,6 +207,8 @@ final public class Table {
 			System.out.println(i + "    " + types[i]);
 		}
 		System.out.println("Live count:   " + livec);
+		System.out.println("Live Slot count:   " + liveslo);
+
 		System.out.println("Dead count:   " + deadc);
 		System.out.println("Old:   " + o);
 		System.out.println("New:   " + n);
@@ -259,7 +267,7 @@ final public class Table {
 		Slot[] newslots = cloud.getSlots(sequenceNumber + 1);
 		validateAndUpdate(newslots, true);
 		sendToServer(null);
-					updateLiveTransactionsAndStatus();
+		updateLiveTransactionsAndStatus();
 
 	}
 
@@ -398,6 +406,7 @@ final public class Table {
 			}
 
 			NewKey newKey = new NewKey(null, keyName, machineId);
+
 			if (sendToServer(newKey)) {
 				// If successfully inserted
 				return true;
@@ -706,9 +715,12 @@ final public class Table {
 		}
 
 
+
 		try {
 			// While we have stuff that needs inserting into the block chain
 			while ((pendingTransactionQueue.size() > 0) || (pendingSendArbitrationRounds.size() > 0) || (newKey != null)) {
+
+
 				fromRetry = false;
 
 				if (hadPartialSendToServer) {
@@ -770,7 +782,7 @@ final public class Table {
 
 						// New Key was successfully inserted into the block chain so dont want to insert it again
 						newKey = null;
-					}
+					} 
 
 					// Remove the aborts and commit parts that were sent from the pending to send queue
 					for (Iterator<ArbitrationRound> iter = pendingSendArbitrationRounds.iterator(); iter.hasNext(); ) {
@@ -1201,9 +1213,12 @@ final public class Table {
 	 * Returns false if a resize was needed
 	 */
 	private ThreeTuple<Boolean, Integer, Boolean> fillSlot(Slot slot, boolean resize, NewKey newKeyEntry) {
+
+
 		int newSize = 0;
 		if (liveSlotCount > bufferResizeThreshold) {
 			resize = true; //Resize is forced
+
 		}
 
 		if (resize) {
@@ -1232,9 +1247,10 @@ final public class Table {
 		if (newKeyEntry != null) {
 			newKeyEntry.setSlot(slot);
 			if (slot.hasSpace(newKeyEntry)) {
+
 				slot.addEntry(newKeyEntry);
 				inserted = true;
-			}
+			} 
 		}
 
 		// Clear the transactions, aborts and commits that were sent previously
@@ -1561,9 +1577,6 @@ final public class Table {
 		if (expectedsize > currMaxSize) {
 			expectedsize = currMaxSize;
 		}
-
-					// System.out.println("" + expectedsize);
-
 	}
 
 
@@ -1597,6 +1610,7 @@ final public class Table {
 
 		// Change the number of local slots to the new size
 		numberOfSlots = (int)currMaxSize;
+
 
 		// Recalculate the resize threshold since the size of the local buffer has changed
 		setResizeThreshold();
