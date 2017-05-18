@@ -131,7 +131,7 @@ public class Test {
         // Do Updates for the keys
         System.out.println("Setting Key-Values...");
         startTime = System.nanoTime();
-        for (int t = 0; t < 3; t++) {
+        for (int t = 0; t < 1; t++) {
             for (int i = 0; i < NUMBER_OF_TESTS; i++) {
                 System.out.println(i);
                 String keyA = "a" + i;
@@ -244,7 +244,7 @@ public class Test {
         // Do Updates for the keys
         System.out.println("Setting Key-Values...");
         startTime = System.nanoTime();
-        for (int t = 0; t < 3; t++) {
+        for (int t = 0; t < 1; t++) {
             for (int i = 0; i < NUMBER_OF_TESTS; i++) {
                 System.out.println(i);
                 String keyA = "a" + i;
