@@ -117,6 +117,9 @@ class LightsController {
 
 
 
+        // Table t2 = new Table("http://dc-6.calit2.uci.edu/test.iotcloud/", "reallysecret", 400, -1);
+        // t2.rebuild();
+
 
         while (true) {
 
@@ -127,10 +130,15 @@ class LightsController {
                 String pingTimer = Long.toString(System.currentTimeMillis());
                 IoTString ipingTimer = new IoTString(pingTimer);
 
-                t1.update();
+                // t1.update();
                 t1.startTransaction();
                 t1.addKV(ipingTimerKey, ipingTimer);
                 t1.commitTransaction();
+
+                // // t2.update();
+                // t2.startTransaction();
+                // t2.addKV(ipingTimerKey, ipingTimer);
+                // t2.commitTransaction();
 
 
 
