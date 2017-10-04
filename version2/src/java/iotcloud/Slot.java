@@ -222,10 +222,10 @@ class Slot implements Liveness {
 	public byte[] getSlotCryptIV() {
 		ByteBuffer buffer = ByteBuffer.allocate(CloudComm.IV_SIZE);
 		buffer.putLong(machineid);
-		buffer.putLong(localSequenceNumber);
+		long localSequenceNumberShift = localSequenceNumber << 16;
+		buffer.putLong(localSequenceNumberShift);
 		return buffer.array();
 	}
-
 
 	public String toString() {
 		return "<" + getSequenceNumber() + ">";

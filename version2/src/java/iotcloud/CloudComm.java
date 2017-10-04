@@ -247,7 +247,8 @@ class CloudComm {
 	private byte[] createIV(long machineId, long localSequenceNumber) {
 		ByteBuffer buffer = ByteBuffer.allocate(IV_SIZE);
 		buffer.putLong(machineId);
-		buffer.putLong(localSequenceNumber);
+		long localSequenceNumberShifted = localSequenceNumber << 16;
+		buffer.putLong(localSequenceNumberShifted);
 		return buffer.array();
 
 	}
