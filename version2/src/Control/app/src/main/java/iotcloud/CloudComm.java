@@ -482,7 +482,7 @@ class CloudComm {
 	private byte[] encryptSlotAndPrependIV(byte[] rawData, byte[] ivBytes) {
 		try {
 			IvParameterSpec ivSpec = new IvParameterSpec(ivBytes);
-			Cipher cipher = Cipher.getInstance("AES/CTR/PKCS5Padding");
+			Cipher cipher = Cipher.getInstance("AES/CTR/NoPadding");
 			cipher.init(Cipher.ENCRYPT_MODE, key, ivSpec);
 
 			byte[] encryptedBytes = cipher.doFinal(rawData);
@@ -509,7 +509,7 @@ class CloudComm {
 
 			IvParameterSpec ivSpec = new IvParameterSpec(ivBytes);
 
-			Cipher cipher = Cipher.getInstance("AES/CTR/PKCS5Padding");
+			Cipher cipher = Cipher.getInstance("AES/CTR/NoPadding");
 			cipher.init(Cipher.DECRYPT_MODE, key, ivSpec);
 
 			return cipher.doFinal(encryptedBytes);

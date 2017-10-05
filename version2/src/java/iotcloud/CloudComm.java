@@ -8,6 +8,9 @@ import javax.crypto.spec.*;
 import java.security.SecureRandom;
 import java.nio.ByteBuffer;
 
+
+import java.util.*;
+
 /**
  * This class provides a communication API to the webserver.  It also
  * validates the HMACs on the slots and handles encryption.
@@ -256,7 +259,7 @@ class CloudComm {
 	private byte[] encryptSlotAndPrependIV(byte[] rawData, byte[] ivBytes) {
 		try {
 			IvParameterSpec ivSpec = new IvParameterSpec(ivBytes);
-			Cipher cipher = Cipher.getInstance("AES/CTR/PKCS5Padding");
+			Cipher cipher = Cipher.getInstance("AES/CTR/NoPadding");
 			cipher.init(Cipher.ENCRYPT_MODE, key, ivSpec);
 
 			byte[] encryptedBytes = cipher.doFinal(rawData);
@@ -283,9 +286,8 @@ class CloudComm {
 
 			IvParameterSpec ivSpec = new IvParameterSpec(ivBytes);
 
-			Cipher cipher = Cipher.getInstance("AES/CTR/PKCS5Padding");
+			Cipher cipher = Cipher.getInstance("AES/CTR/NoPadding");
 			cipher.init(Cipher.DECRYPT_MODE, key, ivSpec);
-
 			return cipher.doFinal(encryptedBytes);
 
 		} catch (Exception e) {
