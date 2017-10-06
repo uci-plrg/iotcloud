@@ -11,7 +11,7 @@ import java.util.ArrayList;
 
 public class Test {
 
-    public static final  int NUMBER_OF_TESTS = 2; 
+    public static final  int NUMBER_OF_TESTS = 1000; 
 
     public static void main(String[] args)  throws ServerException {
         if (args[0].equals("2")) {
@@ -244,7 +244,7 @@ public class Test {
         // Do Updates for the keys
         System.out.println("Setting Key-Values...");
         startTime = System.nanoTime();
-        for (int t = 0; t < 1; t++) {
+        for (int t = 0; t < 3; t++) {
             for (int i = 0; i < NUMBER_OF_TESTS; i++) {
                 System.out.println(i);
                 String keyA = "a" + i;
