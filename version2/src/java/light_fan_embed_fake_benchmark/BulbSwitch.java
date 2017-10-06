@@ -13,7 +13,7 @@ class BulbSwitch {
         t1.rebuild(); // update
 
 
-        String a = "bulb";
+        String a = "bulb1";
         String b = "fan";
         IoTString ib = new IoTString(b);
         IoTString ia = new IoTString(a);

@@ -21,7 +21,7 @@ import java.util.*;
 
 class CloudComm {
 	private static final int SALT_SIZE = 8;
-	private static final int TIMEOUT_MILLIS = 2000; // 100
+	private static final int TIMEOUT_MILLIS = 5000; // 100
 	public static final int IV_SIZE = 16;
 
 	/** Sets the size for the HMAC. */
