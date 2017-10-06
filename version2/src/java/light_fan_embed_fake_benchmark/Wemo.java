@@ -23,9 +23,11 @@ public class Wemo {
     }
 
     public void turnOff() {
-
+        System.out.println("Turning Off");
     }
 
     public void turnOn()  {
+        System.out.println("Turning On");
+
     }
 }

@@ -21,7 +21,7 @@ public class LightBulb {
 	 */
 
 	public void turnOff() {
-		System.out.println("Bulb Turning Off")
+		System.out.println("Bulb Turning Off");
 	}
 
 	/** Method to turn the light bulb off.
@@ -29,7 +29,7 @@ public class LightBulb {
 	 *   @return [void] None.
 	 */
 	public void turnOn() {
-		System.out.println("Bulb Turning On")
+		System.out.println("Bulb Turning On");
 	}
 
 
