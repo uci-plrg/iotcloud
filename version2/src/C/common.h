@@ -21,5 +21,6 @@ class CommitPart;
 class ArbitrationRound;
 class KeyValue;
 class IoTString;
+class RejectedMessage;
 
 #endif
