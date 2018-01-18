@@ -1,7 +1,6 @@
 #ifndef CPPVECTOR_H
 #define CPPVECTOR_H
 #include <string.h>
-
 #define VECTOR_DEFCAP 8
 
 template<typename type>

@@ -1,84 +1,77 @@
+#include "commit.h"
+
+Commit::Commit() :
+	parts(new HashMap<int32_t, CommitPart *>()),
+	missingParts(NULL),
+	fldisComplete(false),
+	hasLastPart(false),
+	keyValueUpdateSet(new HashSet<KeyValue *>()),
+	isDead(false),
+	sequenceNumber(-1),
+	machineId(-1),
+	transactionSequenceNumber(-1),
+	liveKeys(new Hashset<IoTString *>) {
+}
 
 
-class Commit {
+Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transactionSequenceNumber) :
+	parts(new HashMap<int32_t, CommitPart *>()),
+	missingParts(NULL),
+	fldisComplete(true),
+	hasLastPart(false),
+	keyValueUpdateSet(new HashSet<KeyValue *>()),
+	isDead(false),
+	sequenceNumber(_sequenceNumber),
+	machineId(_machineId),
+	transactionSequenceNumber(_transactionSequenceNumber),
+	liveKeys(new Hashset<IoTString *>) {
+}
 
-    Map<Integer, CommitPart> parts = NULL;
-    Set<Integer> missingParts = NULL;
-    bool isComplete = false;
-    bool hasLastPart = false;
-    Set<KeyValue> keyValueUpdateSet = NULL;
-    bool isDead = false;
-    int64_t sequenceNumber = -1;
-    int64_t machineId = -1;
-    int64_t transactionSequenceNumber = -1;
+void Commit::addPartDecode(CommitPart newPart) {
 
-    Set<IoTString> liveKeys = NULL;
+	if (isDead) {
+		// If dead then just kill this part and move on
+		newPart.setDead();
+		return;
+	}
 
-    Commit() {
-        parts = new HashMap<Integer, CommitPart>();
-        keyValueUpdateSet = new HashSet<KeyValue>();
-
-        liveKeys = new HashSet<IoTString>();
-    }
-
-    Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transactionSequenceNumber) {
-        parts = new HashMap<Integer, CommitPart>();
-        keyValueUpdateSet = new HashSet<KeyValue>();
-
-        liveKeys = new HashSet<IoTString>();
-
-        sequenceNumber = _sequenceNumber;
-        machineId = _machineId;
-        transactionSequenceNumber = _transactionSequenceNumber;
-        isComplete = true;
-    }
-
-
-    void addPartDecode(CommitPart newPart) {
-
-        if (isDead) {
-            // If dead then just kill this part and move on
-            newPart.setDead();
-            return;
-        }
-
-        CommitPart previoslySeenPart = parts.put(newPart.getPartNumber(), newPart);
-
-        if (previoslySeenPart != NULL) {
-            // Set dead the old one since the new one is a rescued version of this part
-            previoslySeenPart.setDead();
-        } else if (newPart.isLastPart()) {
-            missingParts = new HashSet<Integer>();
-            hasLastPart = true;
-
-            for (int i = 0; i < newPart.getPartNumber(); i++) {
-                if (parts.get(i) == NULL) {
-                    missingParts.add(i);
-                }
-            }
-        }
-
-        if (!isComplete && hasLastPart) {
-
-            // We have seen this part so remove it from the set of missing parts
-            missingParts.remove(newPart.getPartNumber());
-
-            // Check if all the parts have been seen
-            if (missingParts.size() == 0) {
-
-                // We have all the parts
-                isComplete = true;
-
-                // Decode all the parts and create the key value guard and update sets
-                decodeCommitData();
-
-                // Get the sequence number and arbitrator of this transaction
-                sequenceNumber = parts.get(0).getSequenceNumber();
-                machineId = parts.get(0).getMachineId();
-                transactionSequenceNumber = parts.get(0).getTransactionSequenceNumber();
-            }
-        }
-    }
+	CommitPart previoslySeenPart = parts.put(newPart.getPartNumber(), newPart);
+	
+	if (previoslySeenPart != NULL) {
+		// Set dead the old one since the new one is a rescued version of this part
+		previoslySeenPart.setDead();
+	} else if (newPart.isLastPart()) {
+		missingParts = new HashSet<Integer>();
+		hasLastPart = true;
+		
+		for (int i = 0; i < newPart.getPartNumber(); i++) {
+			if (parts.get(i) == NULL) {
+				missingParts.add(i);
+			}
+		}
+	}
+	
+	if (!fldisComplete && hasLastPart) {
+		
+		// We have seen this part so remove it from the set of missing parts
+		missingParts.remove(newPart.getPartNumber());
+		
+		// Check if all the parts have been seen
+		if (missingParts.size() == 0) {
+			
+			// We have all the parts
+			fldisComplete = true;
+			
+			// Decode all the parts and create the key value guard and update sets
+			decodeCommitData();
+			
+			// Get the sequence number and arbitrator of this transaction
+			sequenceNumber = parts.get(0).getSequenceNumber();
+			machineId = parts.get(0).getMachineId();
+			transactionSequenceNumber = parts.get(0).getTransactionSequenceNumber();
+		}
+	}
+}
 
     int64_t getSequenceNumber() {
         return sequenceNumber;
@@ -109,21 +102,9 @@ class Commit {
         return keyValueUpdateSet;
     }
 
-    int getNumberOfParts() {
-        return parts.size();
-    }
-
-    int64_t getMachineId() {
-        return machineId;
-    }
-
-    bool isComplete() {
-        return isComplete;
-    }
-
-    bool isLive() {
-        return !isDead;
-    }
+int32_t getNumberOfParts() {
+	return parts.size();
+}
 
     void setDead() {
         if (isDead) {
