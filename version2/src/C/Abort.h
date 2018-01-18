@@ -29,7 +29,7 @@ class Abort : public Entry {
 	void setSequenceNumber(int64_t _sequenceNumber) { sequenceNumber = _sequenceNumber; }
 	int64_t getTransactionArbitrator() { return transactionArbitrator; }
 
-	void encode(ByteBuffer bb);
+	void encode(ByteBuffer * bb);
 	int getSize() { return (6 * sizeof(uint64_t)) + sizeof(char); }
 	char getType() { return TypeAbort; }
 	Entry * getCopy(Slot * s) { return new Abort(s, transactionClientLocalSequenceNumber, transactionSequenceNumber, sequenceNumber, transactionMachineId, transactionArbitrator, arbitratorLocalSequenceNumber); }

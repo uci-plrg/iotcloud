@@ -3,10 +3,11 @@
 
 template<typename A, typename B>
 class Pair {
-private:
+ private:
   A a;
   B b;
-  
+	
+ public:  
 	Pair(A _a, B _b) :
     a(_a),
     b(_b) {

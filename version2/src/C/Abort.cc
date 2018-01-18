@@ -8,7 +8,7 @@ Abort::Abort(Slot * slot, int64_t _transactionClientLocalSequenceNumber, int64_t
   transactionMachineId(_transactionMachineId),
   transactionArbitrator(_transactionArbitrator),
   arbitratorLocalSequenceNumber(_arbitratorLocalSequenceNumber),
-  abortId(new Pair<uint64_t, uint64_t>(transactionMachineId, transactionClientLocalSequenceNumber)) {
+  abortId(new Pair<int64_t, int64_t>(transactionMachineId, transactionClientLocalSequenceNumber)) {
 }
 
 Abort::Abort(Slot * slot, int64_t _transactionClientLocalSequenceNumber, int64_t _transactionSequenceNumber, int64_t _sequenceNumber ,  int64_t _transactionMachineId, int64_t _transactionArbitrator, int64_t _arbitratorLocalSequenceNumber) :
@@ -19,7 +19,7 @@ Abort::Abort(Slot * slot, int64_t _transactionClientLocalSequenceNumber, int64_t
   transactionMachineId(_transactionMachineId),
   transactionArbitrator(_transactionArbitrator),
   arbitratorLocalSequenceNumber(_arbitratorLocalSequenceNumber),
-  abortId(new Pair<uint64_t, uint64_t>(transactionMachineId, transactionClientLocalSequenceNumber)) {
+  abortId(new Pair<int64_t, int64_t>(transactionMachineId, transactionClientLocalSequenceNumber)) {
 }
 
 Entry * Abortdecode(Slot * slot, ByteBuffer * bb) {
@@ -34,7 +34,7 @@ Entry * Abortdecode(Slot * slot, ByteBuffer * bb) {
 }
 
 void Abort::encode(ByteBuffer * bb) {
-  bb->put(Entry.TypeAbort);
+  bb->put(TypeAbort);
   bb->putLong(transactionClientLocalSequenceNumber);
   bb->putLong(transactionSequenceNumber);
   bb->putLong(sequenceNumber);
