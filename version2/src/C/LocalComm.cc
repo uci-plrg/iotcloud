@@ -8,7 +8,7 @@ class LocalComm {
 		t2 = _t2;
 	}
 
-	char[] sendDataToLocalDevice(Long deviceId, char[] data) throws InterruptedException {
+	Array<char> *sendDataToLocalDevice(Long deviceId, Array<char> *data) throws InterruptedException {
 		System.out.println("Passing Locally");
 
 		if (deviceId == t1.getMachineId()) {

@@ -20,8 +20,21 @@ class Commit;
 class CommitPart;
 class ArbitrationRound;
 class KeyValue;
-class IoTString;
 class RejectedMessage;
 class PendingTransaction;
+class CloudComm;
+class IoTString;
+class LastMessage;
+class LocalComm;
+class NewKey;
+class SlotBuffer;
+class SlotIndexer;
+class Table;
+class TableStatus;
+class ThreeTuple;
+class TimingSingleton;
+class Transaction;
+class TransactionPart;
+class TransactionStatus;
 
 #endif

@@ -225,7 +225,7 @@ class Transaction {
 			dataSize += tp.getDataSize();
 		}
 
-		char[] combinedData = new char[dataSize];
+		Array<char> *combinedData = new char[dataSize];
 		int currentPosition = 0;
 
 		// Stitch all the data sections together

@@ -114,7 +114,7 @@ Transaction *PendingTransaction::createTransaction() {
 		}
 
 		// Copy to a smaller version
-		char[] partData = new char[copySize];
+		Array<char> *partData = new char[copySize];
 		System.arraycopy(charData, currentPosition, partData, 0, copySize);
 
 		TransactionPart part = new TransactionPart(NULL, machineId, arbitrator, clientLocalSequenceNumber, transactionPartCount, partData, isLastPart);
