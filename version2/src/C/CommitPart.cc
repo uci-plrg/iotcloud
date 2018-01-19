@@ -1,7 +1,7 @@
 #include "CommitPart.h"
 
 
-CommitPart::CommitPart(Slot* s, int64_t _machineId, int64_t _sequenceNumber, int64_t _transactionSequenceNumber, int _partNumber, Array<char>* _data, bool _isLastPart) :
+CommitPart::CommitPart(Slot *s, int64_t _machineId, int64_t _sequenceNumber, int64_t _transactionSequenceNumber, int _partNumber, Array<char> *_data, bool _isLastPart) :
 	Entry(s),
 	machineId(_machineId),
 	sequenceNumber(_sequenceNumber),
@@ -32,11 +32,11 @@ int CommitPart::getDataSize() {
 	return data->length();
 }
 
-Array<char> * CommitPart::getData() {
+Array<char> *CommitPart::getData() {
 	return data;
 }
 
-Pair<int64_t int32_t> * CommitPart::getPartId() {
+Pair<int64_t int32_t> *CommitPart::getPartId() {
 	return partId;
 }
 
@@ -60,18 +60,18 @@ int64_t CommitPart::getSequenceNumber() {
 	return sequenceNumber;
 }
 
-Entry* CommitPart_decode(Slot* s, ByteBuffer* bb) {
+Entry *CommitPart_decode(Slot *s, ByteBuffer *bb) {
 	int64_t machineId = bb->getLong();
 	int64_t sequenceNumber = bb->getLong();
 	int64_t transactionSequenceNumber = bb->getLong();
 	int partNumber = bb->getInt();
 	int dataSize = bb->getInt();
 	bool isLastPart = bb->get() == 1;
-	
+
 	// Get the data
-	Array<char> * data = new Array<char>(dataSize);
+	Array<char> *data = new Array<char>(dataSize);
 	bb->get(data);
-	
+
 	return new CommitPart(s, machineId, sequenceNumber, transactionSequenceNumber, partNumber, data, isLastPart);
 }
 
@@ -82,13 +82,13 @@ void CommitPart::encode(ByteBuffer bb) {
 	bb->putLong(transactionSequenceNumber);
 	bb->putInt(partNumber);
 	bb->putInt(data.length);
-	
+
 	if (isLastPart) {
 		bb->put((char)1);
 	} else {
 		bb->put((char)0);
 	}
-	
+
 	bb->put(data);
 }
 

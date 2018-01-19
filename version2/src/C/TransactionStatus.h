@@ -10,22 +10,22 @@
 #define TransactionStatus_StatusNoEffect 10
 
 class TransactionStatus {
- private:
+private:
 	char status;
 	bool applicationReleased;
 	bool wasSentInChain;
 	int64_t transactionSequenceNumber;
 	int64_t arbitrator;
-	
- public:
- TransactionStatus(char _status, int64_t _arbitrator) :
-	status(_status),
+
+public:
+	TransactionStatus(char _status, int64_t _arbitrator) :
+		status(_status),
 		applicationReleased(false),
 		wasSentInChain(false),
 		transactionSequenceNumber(0),
 		arbitrator(_arbitrator) {
-		}
-	
+	}
+
 	char getStatus() { return status; }
 	void setStatus(char _status) { status = _status; }
 	int64_t getTransactionSequenceNumber() { return transactionSequenceNumber; }

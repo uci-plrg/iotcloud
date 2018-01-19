@@ -21,7 +21,7 @@ CloudComm::CloudComm() :
 /**
  * Constructor for actual use. Takes in the url and password.
  */
-CloudComm::CloudComm(Table* _table,  IoTString* _baseurl, IoTString* _password, int _listeningPort) :
+CloudComm::CloudComm(Table *_table,  IoTString *_baseurl, IoTString *_password, int _listeningPort) :
 	baseurl(_baseurl),
 	key(NULL),
 	mac(NULL),
