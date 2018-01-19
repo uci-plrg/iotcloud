@@ -66,6 +66,10 @@ public:
 		return size;
 	}
 
+	bool isEmpty() const {
+		return size == 0;
+	}
+
 	~Vector() {
 		ourfree(array);
 	}
