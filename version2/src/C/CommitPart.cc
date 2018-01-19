@@ -7,7 +7,7 @@ CommitPart::CommitPart(Slot *s, int64_t _machineId, int64_t _sequenceNumber, int
 	sequenceNumber(_sequenceNumber),
 	transactionSequenceNumber(_transactionSequenceNumber),
 	partNumber(_partNumber),
-	isLastPart(_isLastPart),
+	fldisLastPart(_isLastPart),
 	data(_data),
 	partId(new Pair<int64_t int32_t>(sequenceNumber, partNumber)),
 	commitId(new Pair<int64_t, int64_t>(machineId, sequenceNumber)) {
@@ -45,7 +45,7 @@ Pair<int64_t, int64_t> *CommitPart::getCommitId() {
 }
 
 bool CommitPart::isLastPart() {
-	return isLastPart;
+	return fldisLastPart;
 }
 
 int64_t CommitPart::getMachineId() {
@@ -83,7 +83,7 @@ void CommitPart::encode(ByteBuffer bb) {
 	bb->putInt(partNumber);
 	bb->putInt(data.length);
 
-	if (isLastPart) {
+	if (fldisLastPart) {
 		bb->put((char)1);
 	} else {
 		bb->put((char)0);
@@ -97,5 +97,5 @@ char CommitPart::getType() {
 }
 
 Entry *CommitPart::getCopy(Slot *s) {
-	return new CommitPart(s, machineId, sequenceNumber, transactionSequenceNumber, partNumber, data, isLastPart);
+	return new CommitPart(s, machineId, sequenceNumber, transactionSequenceNumber, partNumber, data, fldisLastPart);
 }

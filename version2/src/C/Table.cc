@@ -144,7 +144,7 @@ synchronized void Table::printSlots() {
  * Initialize the table by inserting a table status as the first entry into the table status
  * also initialize the crypto stuff.
  */
-synchronized void Table::initTable() throws ServerException {
+synchronized void Table::initTable() {
 	cloud.initSecurity();
 
 	// Create the first insertion into the block chain which is the table status
@@ -169,7 +169,7 @@ synchronized void Table::initTable() throws ServerException {
 /**
  * Rebuild the table from scratch by pulling the latest block chain from the server.
  */
-synchronized void Table::rebuild() throws ServerException {
+synchronized void Table::rebuild() {
 	// Just pull the latest slots from the server
 	Slot[] newslots = cloud.getSlots(sequenceNumber + 1);
 	validateAndUpdate(newslots, true);
@@ -305,7 +305,7 @@ synchronized bool Table::update()  {
 	return false;
 }
 
-synchronized bool Table::createNewKey(IoTString keyName, int64_t machineId) throws ServerException {
+synchronized bool Table::createNewKey(IoTString keyName, int64_t machineId) {
 	while (true) {
 		if (arbitratorTable.get(keyName) != NULL) {
 			// There is already an arbitrator
@@ -436,7 +436,7 @@ int64_t Table::getLocalSequenceNumber() {
 
 bool lastInsertedNewKey = false;
 
-bool Table::sendToServer(NewKey newKey) throws ServerException {
+bool Table::sendToServer(NewKey newKey) {
 
 	bool fromRetry = false;
 
@@ -1061,8 +1061,7 @@ synchronized Array<char> *Table::acceptDataFromLocal(Array<char> *data) {
 	return returnData;
 }
 
-ThreeTuple<bool, bool, Slot[]> Table::sendSlotsToServer(Slot slot, int newSize, bool isNewKey)  throws ServerException {
-
+ThreeTuple<bool, bool, Slot[]> Table::sendSlotsToServer(Slot slot, int newSize, bool isNewKey) {
 	bool attemptedToSendToServerTmp = attemptedToSendToServer;
 	attemptedToSendToServer = true;
 

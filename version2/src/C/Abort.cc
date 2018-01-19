@@ -22,7 +22,7 @@ Abort::Abort(Slot *slot, int64_t _transactionClientLocalSequenceNumber, int64_t 
 	abortId(new Pair<int64_t, int64_t>(transactionMachineId, transactionClientLocalSequenceNumber)) {
 }
 
-Entry *Abortdecode(Slot *slot, ByteBuffer *bb) {
+Entry *Abort_decode(Slot *slot, ByteBuffer *bb) {
 	int64_t transactionClientLocalSequenceNumber = bb->getLong();
 	int64_t transactionSequenceNumber = bb->getLong();
 	int64_t sequenceNumber = bb->getLong();

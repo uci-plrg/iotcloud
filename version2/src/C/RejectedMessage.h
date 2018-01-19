@@ -39,7 +39,7 @@ private:
 	bool getEqual() { return equalto; }
 	int64_t getMachineID() { return machineid; }
 	int64_t getSequenceNumber() { return sequencenum; }
-	void setWatchSet(HashSet<int64_t> *_watchset) { watchset = _watchset;  }
+	void setWatchSet(Hashset<int64_t> *_watchset) { watchset = _watchset;  }
 	void removeWatcher(int64_t machineid);
 	void encode(ByteBuffer *bb);
 	int getSize() { return 4 * sizeof(int64_t) + 2 * sizeof(char); }
@@ -50,4 +50,4 @@ private:
 };
 
 Entry *RejectedMessage_decode(Slot *slot, ByteBuffer *bb);
-#ifndef
+#endif

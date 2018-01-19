@@ -35,3 +35,4 @@ public:
 
 Entry *NewKey_decode(Slot *slot, ByteBuffer *bb);
 
+#endif

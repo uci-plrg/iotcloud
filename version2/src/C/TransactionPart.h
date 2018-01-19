@@ -8,17 +8,17 @@
 
 class TransactionPart : public Entry {
 private:
-	int64_t sequenceNumber = -1;
-	int64_t machineId = -1;
-	int64_t arbitratorId = -1;
-	int64_t clientLocalSequenceNumber = -1;		// Sequence number of the transaction that this is a part of
-	int partNumber = -1;	// Parts position in the
-	bool isLastPart = false;
+	int64_t sequenceNumber;
+	int64_t machineId;
+	int64_t arbitratorId;
+	int64_t clientLocalSequenceNumber;		// Sequence number of the transaction that this is a part of
+	int partNumber;	// Parts position in the
+	bool fldisLastPart;
 
-	Pair<int64_t, int64_t> *transactionId = NULL;
-	Pair<int64_t int32_t> *partId = NULL;
+	Pair<int64_t, int64_t> *transactionId;
+	Pair<int64_t, int32_t> *partId;
 
-	Array<char> *data = NULL;
+	Array<char> *data;
 
 public:
 	TransactionPart(Slot *s, int64_t _machineId, int64_t _arbitratorId, int64_t _clientLocalSequenceNumber, int _partNumber, Array<char> *_data, bool _isLastPart) : Entry(s),
@@ -27,9 +27,9 @@ public:
 		arbitratorId(_arbitratorId),
 		clientLocalSequenceNumber(_clientLocalSequenceNumber),
 		partNumber(_partNumber),
-		isLastPart(_isLastPart)
+		fldisLastPart(_isLastPart),
 		transactionId(new Pair<int64_t, int64_t>(machineId, clientLocalSequenceNumber)),
-		partId(new Pair<int64_t int32_t>(clientLocalSequenceNumber, partNumber)),
+		partId(new Pair<int64_t, int32_t>(clientLocalSequenceNumber, partNumber)),
 		data(_data) {
 	}
 
@@ -37,7 +37,7 @@ public:
 	void setSlot(Slot s);
 	Pair<int64_t, int64_t> *getTransactionId();
 	int64_t getArbitratorId();
-	Pair<int64_t int32_t> *getPartId();
+	Pair<int64_t, int32_t> *getPartId();
 	int getPartNumber();
 	int getDataSize();
 	Array<char> *getData();
