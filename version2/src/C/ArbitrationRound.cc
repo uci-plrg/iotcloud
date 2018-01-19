@@ -27,11 +27,11 @@ void ArbitrationRound::generateParts() {
   }
 }
 
-List<Entry *> * ArbitrationRound::getParts() {
+Vector<Entry *> * ArbitrationRound::getParts() {
   return parts;
 }
 
-void ArbitrationRound::removeParts(List<Entry *> * removeParts) {
+void ArbitrationRound::removeParts(Vector<Entry *> * removeParts) {
   parts->removeAll(removeParts);
   didSendPart = true;
 }

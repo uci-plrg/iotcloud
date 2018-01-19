@@ -6,7 +6,7 @@ class Transaction {
  private:
 	Hashtable<int32_t, TransactionPart *> parts = NULL;
 	Set<int32_t> missingParts = NULL;
-	List<int32_t> partsPendingSend = NULL;
+	Vector<int32_t> partsPendingSend = NULL;
   bool isComplete = false;
   bool hasLastPart = false;
 	Hashset<KeyValue *> * keyValueGuardSet = NULL;
@@ -26,10 +26,10 @@ class Transaction {
  bool hadServerFailure = false;
 
     public Transaction() {
-        parts = new Hashtable<Integer, TransactionPart>();
+        parts = new Hashtable<int32_t, TransactionPart>();
         keyValueGuardSet = new HashSet<KeyValue>();
         keyValueUpdateSet = new HashSet<KeyValue>();
-        partsPendingSend = new ArrayList<Integer>();
+        partsPendingSend = new Vector<int32_t>();
     }
 
     public void addPartEncode(TransactionPart newPart) {
@@ -65,7 +65,7 @@ class Transaction {
             // Set dead the old one since the new one is a rescued version of this part
             previoslySeenPart.setDead();
         } else if (newPart.isLastPart()) {
-            missingParts = new HashSet<Integer>();
+            missingParts = new HashSet<int32_t>();
             hasLastPart = true;
 
             for (int i = 0; i < newPart.getPartNumber(); i++) {
@@ -108,7 +108,7 @@ class Transaction {
     public void setSequenceNumber(int64_t _sequenceNumber) {
         sequenceNumber = _sequenceNumber;
 
-        for (Integer i : parts.keySet()) {
+        for (int32_t i : parts.keySet()) {
             parts.get(i).setSequenceNumber(sequenceNumber);
         }
     }
@@ -117,7 +117,7 @@ class Transaction {
         return clientLocalSequenceNumber;
     }
 
-    public Hashtable<Integer, TransactionPart> getParts() {
+    public Hashtable<int32_t, TransactionPart> getParts() {
         return parts;
     }
 
@@ -161,7 +161,7 @@ class Transaction {
         return transactionStatus;
     }
 
-    public void removeSentParts(List<Integer> sentParts) {
+    public void removeSentParts(Vector<int32_t> sentParts) {
         nextPartToSend = 0;
         if(partsPendingSend.removeAll(sentParts))
         {
@@ -208,7 +208,7 @@ class Transaction {
         isDead = true;
 
         // Make all the parts of this transaction dead
-        for (Integer partNumber : parts.keySet()) {
+        for (int32_t partNumber : parts.keySet()) {
             TransactionPart part = parts.get(partNumber);
             part.setDead();
         }

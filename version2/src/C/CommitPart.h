@@ -16,7 +16,7 @@ class CommitPart extends Entry{
     private Boolean isLastPart = false;
     private char[] data = NULL;
 
-    private Pair<Long, Integer> partId = NULL;
+    private Pair<int64_t int32_t> partId = NULL;
     private Pair<int64_t, int64_t> commitId = NULL;
 
 
@@ -29,7 +29,7 @@ class CommitPart extends Entry{
         isLastPart = _isLastPart;
         data = _data;
 
-        partId = new Pair<Long, Integer>(sequenceNumber, partNumber);
+        partId = new Pair<int64_t int32_t>(sequenceNumber, partNumber);
         commitId = new Pair<int64_t, int64_t>(machineId, sequenceNumber);
     }
 
@@ -56,7 +56,7 @@ class CommitPart extends Entry{
         return data;
     }
 
-    public Pair<Long, Integer> getPartId() {
+    public Pair<int64_t int32_t> getPartId() {
         return partId;
     }
 

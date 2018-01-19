@@ -41,7 +41,7 @@ void Commit::addPartDecode(CommitPart newPart) {
 		// Set dead the old one since the new one is a rescued version of this part
 		previoslySeenPart.setDead();
 	} else if (newPart.isLastPart()) {
-		missingParts = new HashSet<Integer>();
+		missingParts = new HashSet<int32_t>();
 		hasLastPart = true;
 		
 		for (int i = 0; i < newPart.getPartNumber(); i++) {
@@ -81,7 +81,7 @@ void Commit::addPartDecode(CommitPart newPart) {
         return transactionSequenceNumber;
     }
 
-    Hashtable<Integer, CommitPart> getParts() {
+    Hashtable<int32_t, CommitPart> getParts() {
         return parts;
     }
 
@@ -116,7 +116,7 @@ int32_t getNumberOfParts() {
         isDead = true;
 
         // Make all the parts of this transaction dead
-        for (Integer partNumber : parts.keySet()) {
+        for (int32_t partNumber : parts.keySet()) {
             CommitPart part = parts.get(partNumber);
             part.setDead();
         }
