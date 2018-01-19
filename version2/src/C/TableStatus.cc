@@ -2,7 +2,7 @@
 #include "ByteBuffer.h"
 
 Entry * TableStatus_decode(Slot * slot, ByteBuffer * bb) {
-	int maxslots=bb.getInt();
+	int maxslots=bb->getInt();
 	return new TableStatus(slot, maxslots);
 }
 

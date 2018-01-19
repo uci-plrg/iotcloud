@@ -26,15 +26,15 @@ class LastMessage extends Entry {
 	}
 
 	static Entry decode(Slot slot, ByteBuffer bb) {
-		int64_t machineid=bb.getLong();
-		int64_t seqnum=bb.getLong();
+		int64_t machineid=bb->getLong();
+		int64_t seqnum=bb->getLong();
 		return new LastMessage(slot, machineid, seqnum);
 	}
 
 	public void encode(ByteBuffer bb) {
-		bb.put(Entry.TypeLastMessage);
-		bb.putLong(machineid);
-		bb.putLong(seqnum);
+		bb->put(Entry.TypeLastMessage);
+		bb->putLong(machineid);
+		bb->putLong(seqnum);
 	}
 
 	public int getSize() {

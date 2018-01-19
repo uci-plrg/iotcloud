@@ -10,11 +10,11 @@
  */
 
 Entry * RejectedMessage_decode(Slot * slot, ByteBuffer * bb) {
-	int64_t sequencenum=bb.getLong();
-	int64_t machineid=bb.getLong();
-	int64_t oldseqnum=bb.getLong();
-	int64_t newseqnum=bb.getLong();
-	char equalto=bb.get();
+	int64_t sequencenum=bb->getLong();
+	int64_t machineid=bb->getLong();
+	int64_t oldseqnum=bb->getLong();
+	int64_t newseqnum=bb->getLong();
+	char equalto=bb->get();
 	return new RejectedMessage(slot,sequencenum, machineid, oldseqnum, newseqnum, equalto==1);
 }
 
@@ -25,7 +25,7 @@ void RejectedMessage::removeWatcher(int64_t machineid) {
 }
 
 void RejectedMessage::encode(ByteBuffer * bb) {
-	bb.put(TypeRejectedMessage);
+	bb->put(TypeRejectedMessage);
 	bb->putLong(sequencenum);
 	bb->putLong(machineid);
 	bb->putLong(oldseqnum);

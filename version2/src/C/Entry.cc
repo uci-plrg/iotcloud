@@ -8,7 +8,7 @@
  */
 
 Entry * Entry_decode(Slot * slot, ByteBuffer * bb) {
-  char type = bb.get();
+  char type = bb->get();
   switch (type) {
     
   case TypeCommitPart:
