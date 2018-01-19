@@ -3,20 +3,20 @@
 
 template<typename A, typename B>
 class Pair {
- private:
-  A a;
-  B b;
-	
- public:  
+private:
+	A a;
+	B b;
+
+public:
 	Pair(A _a, B _b) :
-    a(_a),
-    b(_b) {
+		a(_a),
+		b(_b) {
 	}
-  
+
 	A getFirst() {
 		return a;
 	}
-  
+
 	B getSecond() {
 		return b;
 	}

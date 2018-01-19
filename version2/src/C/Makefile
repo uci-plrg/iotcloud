@@ -79,10 +79,10 @@ tags:
 	ctags -R
 
 tabbing:
-	uncrustify -c C.cfg --no-backup *.cc */*.cc */*/*.cc
-	uncrustify -c C.cfg --no-backup *.h */*.h */*/*.h
+	uncrustify -c C.cfg --no-backup *.cc
+	uncrustify -c C.cfg --no-backup *.h
 
 wc:
-	wc */*.cc */*.h *.cc *.h */*/*.cc */*/*.h
+	wc *.cc *.h
 
 .PHONY: $(PHONY)

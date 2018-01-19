@@ -19,15 +19,15 @@
 
 class Entry : public Liveness {
 	/* Records whether the information is still live or has been
-     superceded by a newer update.  */
- private:
+	   superceded by a newer update.  */
+private:
 	bool islive;
 
- protected:
-	Slot * parentslot;
+protected:
+	Slot *parentslot;
 
- public:
- Entry(Slot * _parentslot) : islive(true), parentslot(_parentslot) {}
+public:
+	Entry(Slot *_parentslot) : islive(true), parentslot(_parentslot) {}
 
 	/**
 	 * Returns true if the Entry object is still live.
@@ -43,32 +43,32 @@ class Entry : public Liveness {
 	/**
 	 * Serializes the Entry object into the char buffer.
 	 */
-  virtual void encode(ByteBuffer * bb) = 0;
+	virtual void encode(ByteBuffer *bb) = 0;
 
 
 	/**
 	 * Returns the size in chars the entry object will take in the char
 	 * array.
 	 */
-  virtual int getSize() = 0;
+	virtual int getSize() = 0;
 
 
 	/**
 	 * Returns a char encoding the type of the entry object.
 	 */
-  virtual char getType() = 0;
+	virtual char getType() = 0;
 
 
 	/**
 	 * Returns a copy of the Entry that can be added to a different slot.
 	 */
-  virtual Entry * getCopy(Slot * s) = 0;
+	virtual Entry *getCopy(Slot *s) = 0;
 };
 
 /**
  * Static method for decoding char array into Entry objects.  First
  * char tells the type of entry.
  */
-Entry * Entry_decode(Slot * slot, ByteBuffer * bb);
+Entry *Entry_decode(Slot *slot, ByteBuffer *bb);
 
 #endif

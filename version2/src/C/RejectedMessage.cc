@@ -9,13 +9,13 @@
  * @version 1.0
  */
 
-Entry * RejectedMessage_decode(Slot * slot, ByteBuffer * bb) {
-	int64_t sequencenum=bb->getLong();
-	int64_t machineid=bb->getLong();
-	int64_t oldseqnum=bb->getLong();
-	int64_t newseqnum=bb->getLong();
-	char equalto=bb->get();
-	return new RejectedMessage(slot,sequencenum, machineid, oldseqnum, newseqnum, equalto==1);
+Entry *RejectedMessage_decode(Slot *slot, ByteBuffer *bb) {
+	int64_t sequencenum = bb->getLong();
+	int64_t machineid = bb->getLong();
+	int64_t oldseqnum = bb->getLong();
+	int64_t newseqnum = bb->getLong();
+	char equalto = bb->get();
+	return new RejectedMessage(slot,sequencenum, machineid, oldseqnum, newseqnum, equalto == 1);
 }
 
 void RejectedMessage::removeWatcher(int64_t machineid) {
@@ -24,11 +24,11 @@ void RejectedMessage::removeWatcher(int64_t machineid) {
 			setDead();
 }
 
-void RejectedMessage::encode(ByteBuffer * bb) {
+void RejectedMessage::encode(ByteBuffer *bb) {
 	bb->put(TypeRejectedMessage);
 	bb->putLong(sequencenum);
 	bb->putLong(machineid);
 	bb->putLong(oldseqnum);
 	bb->putLong(newseqnum);
-	bb->put(equalto?(char)1:(char)0);
+	bb->put(equalto ? (char)1 : (char)0);
 }

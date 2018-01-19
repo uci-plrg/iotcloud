@@ -2,18 +2,18 @@
 #define THREETUPLE_H
 
 template<typename A, typename B, typename C>
-	class ThreeTuple {
- private:
+class ThreeTuple {
+private:
 	A a;
 	B b;
 	C c;
 
- public:
- ThreeTuple(A _a, B _b, C _c) :
-	a(_a),
+public:
+	ThreeTuple(A _a, B _b, C _c) :
+		a(_a),
 		b(_b),
 		c(_c) {
-		}
+	}
 	A getFirst() {
 		return a;
 	}

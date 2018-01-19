@@ -9,13 +9,13 @@
  */
 
 class SlotIndexer {
- private:
-	Array<Slot*> * updates;
-	SlotBuffer * buffer;
+private:
+	Array<Slot *> *updates;
+	SlotBuffer *buffer;
 	int64_t firstslotseqnum;
 
- public:
-	SlotIndexer(Array<Slot*> * _updates, SlotBuffer * _buffer);
-	Slot* getSlot(int64_t seqnum);
+public:
+	SlotIndexer(Array<Slot *> *_updates, SlotBuffer *_buffer);
+	Slot *getSlot(int64_t seqnum);
 };
 #endif;

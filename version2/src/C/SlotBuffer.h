@@ -1,7 +1,7 @@
 #ifndef SLOTBUFFER_H
 #define SLOTBUFFER_H
 
-#include"common.h"
+#include "common.h"
 
 /**
  * Circular buffer that holds the live set of slots.
@@ -12,14 +12,14 @@
 #define SlotBuffer_DEFAULT_SIZE 16
 
 class SlotBuffer {
- private:
-	Array<Slot *> * array;
+private:
+	Array<Slot *> *array;
 	int32_t head;
 	int32_t tail;
 	void incrementHead();
 	void incrementTail();
-	
- public:
+
+public:
 	int64_t oldestseqn;
 
 	SlotBuffer();
@@ -27,7 +27,7 @@ class SlotBuffer {
 	int32_t capacity();
 	void resize(int newsize);
 	void putSlot(Slot *s);
-	Slot * getSlot(int64_t seqnum);
+	Slot *getSlot(int64_t seqnum);
 	int64_t getOldestSeqNum() { return oldestseqn; }
 	int64_t getNewestSeqNum() { return oldestseqn + size() - 1;}
 };
