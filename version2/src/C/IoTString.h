@@ -40,6 +40,16 @@ public:
 	 * Returns the length in chars of the IoTString.
 	 */
 
+	bool equals(IoTString * str) {
+		uint strlength = str->array->length();
+		uint thislength = array->length();
+		if (strlength != thislength)
+			return false;
+
+		int result = memcmp(str->array->internalArray(), array->internalArray(), strlength);
+		return result == 0;
+	}
+	
 	int length() { return array->length(); }
 	friend IoTString *IoTString_shallow(Array<char> *_array);
 };

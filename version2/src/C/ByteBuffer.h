@@ -12,6 +12,8 @@ public:
 	int32_t getInt();
 	char get();
 	void get(Array<char> * array);
+	Array<char> * array();
  private:
 };
+ByteBuffer * ByteBuffer_wrap(Array<char> * array);
 #endif

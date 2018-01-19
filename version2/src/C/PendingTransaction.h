@@ -5,12 +5,12 @@
 
 class PendingTransaction {
 private:
-	Hashset<KeyValue *> *keyValueUpdateSet = NULL;
-	Hashset<KeyValue *> *keyValueGuardSet = NULL;
-	int64_t arbitrator = -1;
-	int64_t clientLocalSequenceNumber = -1;
-	int64_t machineId = -1;
-	int32_T currentDataSize = 0;
+	Hashset<KeyValue *> *keyValueUpdateSet;
+	Hashset<KeyValue *> *keyValueGuardSet;
+	int64_t arbitrator;
+	int64_t clientLocalSequenceNumber;
+	int64_t machineId;
+	int32_t currentDataSize;
 
 public:
 	PendingTransaction(int64_t _machineId);
@@ -18,12 +18,12 @@ public:
 	 * Add a new key value to the updates
 	 *
 	 */
-	void addKV(KeyValue newKV);
+	void addKV(KeyValue * newKV);
 	/**
 	 * Add a new key value to the guard set
 	 *
 	 */
-	void addKVGuard(KeyValue newKV);
+	void addKVGuard(KeyValue * newKV);
 	/**
 	 * Checks if the arbitrator is the same
 	 */
@@ -40,7 +40,7 @@ public:
 	/**
 	 * Get the key value update set
 	 */
-	public Hashset<KeyValue *> *getKVGuard() { return keyValueGuardSet; }
+	Hashset<KeyValue *> *getKVGuard() { return keyValueGuardSet; }
 
 	void setClientLocalSequenceNumber(int64_t _clientLocalSequenceNumber) { clientLocalSequenceNumber = _clientLocalSequenceNumber; }
 
@@ -48,7 +48,7 @@ public:
 
 	int64_t getMachineId() { return machineId; }
 
-	bool evaluateGuard(Hashtable<IoTString *, KeyValue *> keyValTableCommitted, Hashtable<IoTString *, KeyValue *> keyValTableSpeculative, Hashtable<IoTString *, KeyValue *> keyValTablePendingTransSpeculative);
+	bool evaluateGuard(Hashtable<IoTString *, KeyValue *> * keyValTableCommitted, Hashtable<IoTString *, KeyValue *> * keyValTableSpeculative, Hashtable<IoTString *, KeyValue *> * keyValTablePendingTransSpeculative);
 
 	Transaction *createTransaction();
 

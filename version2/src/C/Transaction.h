@@ -1,26 +1,27 @@
 #ifndef TRANSACTION_H
 #define TRANSACTION_H
 #include "common.h"
+#include "Pair.h"
 
 class Transaction {
 private:
-	Hashtable<int32_t, TransactionPart *> *parts = NULL;
-	Hashset<int32_t> *missingParts = NULL;
-	Vector<int32_t> *partsPendingSend = NULL;
-	bool isComplete = false;
-	bool hasLastPart = false;
-	Hashset<KeyValue *> *keyValueGuardSet = NULL;
-	Hashset<KeyValue *> *keyValueUpdateSet = NULL;
-	bool isDead = false;
-	int64_t sequenceNumber = -1;
-	int64_t clientLocalSequenceNumber = -1;
-	int64_t arbitratorId = -1;
-	int64_t machineId = -1;
-	Pair<uint64_t, uint64_t> *transactionId = NULL;
-	int nextPartToSend = 0;
-	bool didSendAPartToServer = false;
-	TransactionStatus *transactionStatus = NULL;
-	bool hadServerFailure = false;
+	Hashtable<int32_t, TransactionPart *> *parts;
+	Hashset<int32_t> *missingParts;
+	Vector<int32_t> *partsPendingSend;
+	bool fldisComplete;
+	bool hasLastPart;
+	Hashset<KeyValue *> *keyValueGuardSet;
+	Hashset<KeyValue *> *keyValueUpdateSet;
+	bool isDead;
+	int64_t sequenceNumber;
+	int64_t clientLocalSequenceNumber;
+	int64_t arbitratorId;
+	int64_t machineId;
+	Pair<uint64_t, uint64_t> *transactionId;
+	int nextPartToSend;
+	bool flddidSendAPartToServer;
+	TransactionStatus *transactionStatus;
+	bool hadServerFailure;
 	void decodeTransactionData();
 
 public:
