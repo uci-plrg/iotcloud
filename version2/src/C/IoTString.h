@@ -9,7 +9,7 @@
  * @version 1.0
  */
 
-public class IoTString {
+class IoTString {
 private:
 	Array<char> *array;
 	IoTString() {}
@@ -34,7 +34,7 @@ public:
 	 * Returns a copy of the underlying char string.
 	 */
 
-	Array<char> *getBytes() { return new Array<Char>(&array); }
+	Array<char> *getBytes() { return new Array<char>(array); }
 
 	/**
 	 * Returns the length in chars of the IoTString.

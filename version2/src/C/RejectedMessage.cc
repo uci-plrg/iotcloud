@@ -19,8 +19,8 @@ Entry *RejectedMessage_decode(Slot *slot, ByteBuffer *bb) {
 }
 
 void RejectedMessage::removeWatcher(int64_t machineid) {
-	if (watchset.remove(machineid))
-		if (watchset.isEmpty())
+	if (watchset->remove(machineid))
+		if (watchset->isEmpty())
 			setDead();
 }
 

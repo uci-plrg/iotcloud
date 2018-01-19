@@ -18,4 +18,4 @@ public:
 	SlotIndexer(Array<Slot *> *_updates, SlotBuffer *_buffer);
 	Slot *getSlot(int64_t seqnum);
 };
-#endif;
+#endif

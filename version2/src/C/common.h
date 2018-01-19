@@ -36,6 +36,8 @@ class TimingSingleton;
 class Transaction;
 class TransactionPart;
 class TransactionStatus;
+class Mac;
+class Error;
 
 #define ASSERT(expr) \
 	do {												 \

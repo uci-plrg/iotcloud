@@ -1,4 +1,5 @@
 #include "SlotBuffer.h"
+#include "Slot.h"
 /**
  * Circular buffer that holds the live set of slots.
  * @author Brian Demsky
@@ -76,7 +77,7 @@ void SlotBuffer::putSlot(Slot *s) {
 	}
 }
 
-Slot SlotBuffer::getSlot(int64_t seqnum) {
+Slot * SlotBuffer::getSlot(int64_t seqnum) {
 	int32_t diff = (int32_t) (seqnum - oldestseqn);
 	int32_t index = diff + tail;
 
@@ -92,7 +93,7 @@ Slot SlotBuffer::getSlot(int64_t seqnum) {
 		index -= array->length();
 	}
 
-	if (index >= array->length) {
+	if (index >= array->length()) {
 
 		return NULL;
 	}

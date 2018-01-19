@@ -78,7 +78,7 @@ Slot *Slotdecode(Table *table, char *array, Mac *mac) {
 	return slot;
 }
 
-char *Slot::encode(Mac mac) {
+char *Slot::encode(Mac * mac) {
 	char *array = new char[SLOT_SIZE];
 	ByteBuffer *bb = ByteBuffer_wrap(array);
 	/* Leave space for the slot HMAC.  */
