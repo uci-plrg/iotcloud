@@ -12,7 +12,7 @@ class TransactionPart extends Entry {
     private int partNumber = -1; // Parts position in the
     private Boolean isLastPart = false;
 
-    private Pair<Long, Long> transactionId = NULL;
+    private Pair<int64_t, int64_t> transactionId = NULL;
     private Pair<Long, Integer> partId = NULL;
 
     private char[] data = NULL;
@@ -26,7 +26,7 @@ class TransactionPart extends Entry {
         data = _data;
         isLastPart = _isLastPart;
 
-        transactionId = new Pair<Long, Long>(machineId, clientLocalSequenceNumber);
+        transactionId = new Pair<int64_t, int64_t>(machineId, clientLocalSequenceNumber);
         partId = new Pair<Long, Integer>(clientLocalSequenceNumber, partNumber);
 
     }
@@ -42,7 +42,7 @@ class TransactionPart extends Entry {
         parentslot = s;
     }
 
-    public Pair<Long, Long> getTransactionId() {
+    public Pair<int64_t, int64_t> getTransactionId() {
         return transactionId;
     }
 

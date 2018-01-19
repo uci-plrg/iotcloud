@@ -17,7 +17,7 @@ class CommitPart extends Entry{
     private char[] data = NULL;
 
     private Pair<Long, Integer> partId = NULL;
-    private Pair<Long, Long> commitId = NULL;
+    private Pair<int64_t, int64_t> commitId = NULL;
 
 
     public CommitPart(Slot s, int64_t _machineId, int64_t _sequenceNumber, int64_t _transactionSequenceNumber, int _partNumber, char[] _data, Boolean _isLastPart) {
@@ -30,7 +30,7 @@ class CommitPart extends Entry{
         data = _data;
 
         partId = new Pair<Long, Integer>(sequenceNumber, partNumber);
-        commitId = new Pair<Long, Long>(machineId, sequenceNumber);
+        commitId = new Pair<int64_t, int64_t>(machineId, sequenceNumber);
     }
 
     public int getSize() {
@@ -60,7 +60,7 @@ class CommitPart extends Entry{
         return partId;
     }
 
-    public Pair<Long, Long> getCommitId() {
+    public Pair<int64_t, int64_t> getCommitId() {
         return commitId;
     }
 

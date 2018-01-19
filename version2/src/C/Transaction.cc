@@ -14,7 +14,7 @@ class Transaction {
     int64_t clientLocalSequenceNumber = -1;
     int64_t arbitratorId = -1;
     int64_t machineId = -1;
-    Pair<Long, Long> transactionId = NULL;
+    Pair<int64_t, int64_t> transactionId = NULL;
 
     int nextPartToSend = 0;
     bool didSendAPartToServer = false;
@@ -192,7 +192,7 @@ class Transaction {
         return isComplete;
     }
 
-    Pair<Long, Long> getId() {
+    Pair<int64_t, int64_t> getId() {
         return transactionId;
     }
 
