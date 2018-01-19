@@ -10,7 +10,7 @@ typedef uint32_t uint;
 #include "array.h"
 
 
-
+class TimingSingleton;
 class Abort;
 class Entry;
 class Slot;
@@ -22,5 +22,6 @@ class ArbitrationRound;
 class KeyValue;
 class IoTString;
 class RejectedMessage;
+class PendingTransaction;
 
 #endif
