@@ -1,7 +1,7 @@
 #include "commit.h"
 
 Commit::Commit() :
-	parts(new HashMap<int32_t, CommitPart *>()),
+	parts(new Hashtable<int32_t, CommitPart *>()),
 	missingParts(NULL),
 	fldisComplete(false),
 	hasLastPart(false),
@@ -15,7 +15,7 @@ Commit::Commit() :
 
 
 Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transactionSequenceNumber) :
-	parts(new HashMap<int32_t, CommitPart *>()),
+	parts(new Hashtable<int32_t, CommitPart *>()),
 	missingParts(NULL),
 	fldisComplete(true),
 	hasLastPart(false),
@@ -81,7 +81,7 @@ void Commit::addPartDecode(CommitPart newPart) {
         return transactionSequenceNumber;
     }
 
-    Map<Integer, CommitPart> getParts() {
+    Hashtable<Integer, CommitPart> getParts() {
         return parts;
     }
 
@@ -218,7 +218,7 @@ int32_t getNumberOfParts() {
         return bbEncode.array();
     }
 
-    void setKVsMap(Map<IoTString, KeyValue> newKVs) {
+    void setKVsMap(Hashtable<IoTString, KeyValue> newKVs) {
         keyValueUpdateSet.clear();
         liveKeys.clear();
 
@@ -236,7 +236,7 @@ int32_t getNumberOfParts() {
             return older;
         }
 
-        Map<IoTString, KeyValue> kvSet = new HashMap<IoTString, KeyValue>();
+        Hashtable<IoTString, KeyValue> kvSet = new Hashtable<IoTString, KeyValue>();
         for (KeyValue kv : older.getKeyValueUpdateSet()) {
             kvSet.put(kv.getKey(), kv);
         }
