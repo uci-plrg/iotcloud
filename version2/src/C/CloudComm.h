@@ -44,7 +44,7 @@ private:
 	/*
 	 * Builds the URL for the given request.
 	 */
-	URL buildRequest(bool isput, int64_t sequencenumber, int64_t maxentries);
+	URL* buildRequest(bool isput, int64_t sequencenumber, int64_t maxentries);
 	void setSalt();
 	bool getSalt();
 	Array<char> *createIV(int64_t machineId, int64_t localSequenceNumber);

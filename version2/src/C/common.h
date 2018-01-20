@@ -49,6 +49,8 @@ class ServerException;
 
 //Code to write
 class SecretKeySpec;
+class PBEKeySpec;
+class SecretKey;
 class Mac;
 class SecureRandom;
 class Thread;
