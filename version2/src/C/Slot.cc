@@ -112,8 +112,8 @@ Array<char> *Slot::encode(Mac *mac) {
 	bb->putLong(seqnum);
 	bb->putLong(machineid);
 	bb->putInt(entries->size());
-	for(uint ei=0; ei < entries->size(); ei++) {
-		Entry * entry = entries->get(ei);
+	for (uint ei = 0; ei < entries->size(); ei++) {
+		Entry *entry = entries->get(ei);
 		entry->encode(bb);
 	}
 	/* Compute our HMAC */
@@ -134,8 +134,8 @@ Array<char> *Slot::encode(Mac *mac) {
 
 Vector<Entry *> *Slot::getLiveEntries(bool resize) {
 	Vector<Entry *> *liveEntries = new Vector<Entry *>();
-	for(uint ei=0; ei < entries->size(); ei++) {
-		Entry * entry = entries->get(ei);
+	for (uint ei = 0; ei < entries->size(); ei++) {
+		Entry *entry = entries->get(ei);
 		if (entry->isLive()) {
 			if (!resize || entry->getType() != TypeTableStatus)
 				liveEntries->add(entry);

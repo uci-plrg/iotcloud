@@ -116,7 +116,7 @@ Transaction *PendingTransaction::createTransaction() {
 	Array<char> *charData = convertDataToBytes();
 
 	int currentPosition = 0;
-	for(int remaining = charData->length(); remaining > 0;) {
+	for (int remaining = charData->length(); remaining > 0;) {
 		bool isLastPart = false;
 		// determine how much to copy
 		int copySize = TransactionPart_MAX_NON_HEADER_SIZE;
@@ -124,7 +124,7 @@ Transaction *PendingTransaction::createTransaction() {
 			copySize = remaining;
 			isLastPart = true;//last bit of data so last part
 		}
-		
+
 		// Copy to a smaller version
 		Array<char> *partData = new Array<char>(copySize);
 		System_arraycopy(charData, currentPosition, partData, 0, copySize);
