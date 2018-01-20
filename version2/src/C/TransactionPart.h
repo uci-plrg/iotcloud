@@ -35,7 +35,6 @@ public:
 	}
 
 	int getSize();
-	void setSlot(Slot *s);
 	Pair<int64_t, int64_t> getTransactionId();
 	int64_t getArbitratorId();
 	Pair<int64_t, int32_t> getPartId();

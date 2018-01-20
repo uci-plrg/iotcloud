@@ -23,8 +23,7 @@ class Entry : public Liveness {
 	   superceded by a newer update.  */
 private:
 	bool islive;
-
-protected:
+ protected:
 	Slot *parentslot;
 
 public:
@@ -63,6 +62,7 @@ public:
 	 * Returns a copy of the Entry that can be added to a different slot.
 	 */
 	virtual Entry *getCopy(Slot *s) = 0;
+	friend Entry *Entry_decode(Slot *slot, ByteBuffer *bb);
 };
 
 /**

@@ -8,10 +8,6 @@ int TransactionPart::getSize() {
 	return (4 * sizeof(int64_t)) + (2 * sizeof(int32_t)) + (2 * sizeof(char)) + data->length();
 }
 
-void TransactionPart::setSlot(Slot *s) {
-	parentslot = s;
-}
-
 Pair<int64_t, int64_t> TransactionPart::getTransactionId() {
 	return transactionId;
 }

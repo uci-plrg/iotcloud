@@ -24,7 +24,6 @@ public:
 	CommitPart(Slot *s, int64_t _machineId, int64_t _sequenceNumber, int64_t _transactionSequenceNumber, int _partNumber, Array<char> *_data, bool _isLastPart);
 	~CommitPart();
 	int getSize();
-	void setSlot(Slot *s);
 	int getPartNumber();
 	int getDataSize();
 	Array<char> *getData();

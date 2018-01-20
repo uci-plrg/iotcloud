@@ -316,10 +316,7 @@ bool Table::update()  {
 		Array<Slot *> *newSlots = cloud->getSlots(sequenceNumber + 1);
 		validateAndUpdate(newSlots, false);
 		sendToServer(NULL);
-
-
 		updateLiveTransactionsAndStatus();
-
 		return true;
 	} catch (Exception *e) {
 		for (int64_t m : localCommunicationTable->keySet()) {
@@ -336,7 +333,6 @@ bool Table::createNewKey(IoTString *keyName, int64_t machineId) {
 			// There is already an arbitrator
 			return false;
 		}
-
 		NewKey *newKey = new NewKey(NULL, keyName, machineId);
 
 		if (sendToServer(newKey)) {
@@ -370,7 +366,6 @@ void Table::addKV(IoTString *key, IoTString *value) {
 }
 
 TransactionStatus *Table::commitTransaction() {
-
 	if (pendingTransactionBuilder->getKVUpdates()->size() == 0) {
 		// transaction with no updates will have no effect on the system
 		return new TransactionStatus(TransactionStatus_StatusNoEffect, -1);
@@ -444,13 +439,8 @@ int64_t Table::getLocalSequenceNumber() {
 	return localSequenceNumber;
 }
 
-
-bool lastInsertedNewKey = false;
-
 bool Table::sendToServer(NewKey *newKey) {
-
 	bool fromRetry = false;
-
 	try {
 		if (hadPartialSendToServer) {
 			Array<Slot *> *newSlots = cloud->getSlots(sequenceNumber + 1);
@@ -467,26 +457,23 @@ bool Table::sendToServer(NewKey *newKey) {
 
 					for (Transaction *transaction : lastTransactionPartsSent->keySet()) {
 						transaction->resetServerFailure();
-
 						// Update which transactions parts still need to be sent
 						transaction->removeSentParts(lastTransactionPartsSent->get(transaction));
-
 						// Add the transaction status to the outstanding list
 						outstandingTransactionStatus->put(transaction->getSequenceNumber(), transaction->getTransactionStatus());
 
 						// Update the transaction status
 						transaction->getTransactionStatus()->setStatus(TransactionStatus_StatusSentPartial);
 
-						// Check if all the transaction parts were successfully sent and if so then remove it from pending
+						// Check if all the transaction parts were successfully
+						// sent and if so then remove it from pending
 						if (transaction->didSendAllParts()) {
 							transaction->getTransactionStatus()->setStatus(TransactionStatus_StatusSentFully);
 							pendingTransactionQueue->remove(transaction);
 						}
 					}
 				} else {
-
 					newSlots = sendSlotsReturn->getThird();
-
 					bool isInserted = false;
 					for (uint si = 0; si < newSlots->length(); si++) {
 						Slot *s = newSlots->get(si);
@@ -1134,7 +1121,6 @@ ThreeTuple<bool, int32_t, bool> Table::fillSlot(Slot *slot, bool resize, NewKey 
 	if (newKeyEntry != NULL) {
 		newKeyEntry->setSlot(slot);
 		if (slot->hasSpace(newKeyEntry)) {
-
 			slot->addEntry(newKeyEntry);
 			inserted = true;
 		}
