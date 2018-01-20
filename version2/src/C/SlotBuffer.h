@@ -16,13 +16,13 @@ private:
 	Array<Slot *> *array;
 	int32_t head;
 	int32_t tail;
+	int64_t oldestseqn;
 	void incrementHead();
 	void incrementTail();
 
 public:
-	int64_t oldestseqn;
-
 	SlotBuffer();
+	~SlotBuffer();
 	int32_t size();
 	int32_t capacity();
 	void resize(int newsize);
