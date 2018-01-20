@@ -17,18 +17,19 @@ private:
 	bool fldisLastPart;
 	Array<char> *data;
 
-	Pair<int64_t, int32_t> *partId;
-	Pair<int64_t, int64_t> *commitId;
+	Pair<int64_t, int32_t> partId;
+	Pair<int64_t, int64_t> commitId;
 
 public:
 	CommitPart(Slot *s, int64_t _machineId, int64_t _sequenceNumber, int64_t _transactionSequenceNumber, int _partNumber, Array<char> *_data, bool _isLastPart);
+	~CommitPart();
 	int getSize();
 	void setSlot(Slot *s);
 	int getPartNumber();
 	int getDataSize();
 	Array<char> *getData();
-	Pair<int64_t, int32_t> *getPartId();
-	Pair<int64_t, int64_t> *getCommitId();
+	Pair<int64_t, int32_t> getPartId();
+	Pair<int64_t, int64_t> getCommitId();
 	bool isLastPart();
 	int64_t getMachineId();
 	int64_t getTransactionSequenceNumber();

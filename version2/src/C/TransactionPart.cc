@@ -12,7 +12,7 @@ void TransactionPart::setSlot(Slot *s) {
 	parentslot = s;
 }
 
-Pair<int64_t, int64_t> *TransactionPart::getTransactionId() {
+Pair<int64_t, int64_t> TransactionPart::getTransactionId() {
 	return transactionId;
 }
 
@@ -20,7 +20,7 @@ int64_t TransactionPart::getArbitratorId() {
 	return arbitratorId;
 }
 
-Pair<int64_t, int32_t> *TransactionPart::getPartId() {
+Pair<int64_t, int32_t> TransactionPart::getPartId() {
 	return partId;
 }
 

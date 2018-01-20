@@ -2,7 +2,7 @@
 #define IOTSTRING_H
 
 #include "array.h"
-
+#include <string.h>
 /**
  * IoTString wraps the underlying char string.
  * @author Brian Demsky <bdemsky@uci.edu>
@@ -21,7 +21,15 @@ private:
 
 public:
 	IoTString(Array<char> *_array) : array(new Array<char>(_array)) {}
-	~IoTString() {}
+	IoTString(const char *_array) {
+		int32_t len = strlen(_array);
+		array = new Array<char>(len);
+		strcpy(array->internalArray(), _array);
+	}
+
+	~IoTString() {
+		delete array;
+	}
 
 	/**
 	 * Internal method to grab a reference to our char array.  Caller

@@ -17,7 +17,7 @@ private:
 	int64_t clientLocalSequenceNumber;
 	int64_t arbitratorId;
 	int64_t machineId;
-	Pair<int64_t, int64_t> *transactionId;
+	Pair<int64_t, int64_t> transactionId;
 	int nextPartToSend;
 	bool flddidSendAPartToServer;
 	TransactionStatus *transactionStatus;
@@ -49,7 +49,7 @@ public:
 	int64_t getMachineId();
 	int64_t getArbitrator();
 	bool isComplete();
-	Pair<int64_t, int64_t> *getId();
+	Pair<int64_t, int64_t> getId();
 	void setDead();
 	TransactionPart *getPart(int32_t index);
 	bool evaluateGuard(Hashtable<IoTString *, KeyValue *> *committedKeyValueTable, Hashtable<IoTString *, KeyValue *> *speculatedKeyValueTable, Hashtable<IoTString *, KeyValue *> *pendingTransactionSpeculatedKeyValueTable);

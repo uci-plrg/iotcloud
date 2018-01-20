@@ -12,13 +12,13 @@ private:
 	int64_t transactionMachineId;
 	int64_t transactionArbitrator;
 	int64_t arbitratorLocalSequenceNumber;
-	Pair<int64_t, int64_t> *abortId;
+	Pair<int64_t, int64_t> abortId;
 
 public:
 	Abort(Slot *slot, int64_t _transactionClientLocalSequenceNumber, int64_t _transactionSequenceNumber,  int64_t _transactionMachineId, int64_t _transactionArbitrator, int64_t _arbitratorLocalSequenceNumber);
 	Abort(Slot *slot, int64_t _transactionClientLocalSequenceNumber, int64_t _transactionSequenceNumber, int64_t _sequenceNumber,  int64_t _transactionMachineId, int64_t _transactionArbitrator, int64_t _arbitratorLocalSequenceNumber);
 
-	Pair<int64_t, int64_t> *getAbortId() {return abortId;}
+	Pair<int64_t, int64_t> getAbortId() {return abortId;}
 
 	int64_t getTransactionMachineId() { return transactionMachineId; }
 	int64_t getTransactionSequenceNumber()  { return transactionSequenceNumber; }
