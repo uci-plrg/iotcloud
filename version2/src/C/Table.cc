@@ -174,7 +174,6 @@ void Table::init() {
 	pendingSendArbitrationRounds = new Vector<ArbitrationRound *>();
 	lastArbitrationDataLocalSequenceNumberSeenFromArbitrator = new Hashtable<int64_t, int64_t>();
 
-
 	// Other init stuff
 	numberOfSlots = buffer->capacity();
 	setResizeThreshold();
@@ -1316,7 +1315,6 @@ search:
  * Checks for malicious activity and updates the local copy of the block chain->
  */
 void Table::validateAndUpdate(Array<Slot *> *newSlots, bool acceptUpdatesToLocal) {
-
 	// The cloud communication layer has checked slot HMACs already
 	// before decoding
 	if (newSlots->length() == 0) {

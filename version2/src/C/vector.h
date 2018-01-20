@@ -65,10 +65,14 @@ public:
 		return array[index];
 	}
 
-	void setExpand(uint index, type item) {
+	type setExpand(uint index, type item) {
+		type retval = (type) 0;
 		if (index >= fldsize)
 			setSize(index + 1);
+		else
+			retval = array[index];
 		set(index, item);
+		return retval;
 	}
 
 	void set(uint index, type item) {
