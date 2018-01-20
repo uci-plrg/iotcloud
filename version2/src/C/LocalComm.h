@@ -13,6 +13,6 @@ public:
 		t2(_t2) {
 	}
 
-	public Array<char> *sendDataToLocalDevice(int64_t deviceId, Array<char> *data);
+	Array<char> *sendDataToLocalDevice(int64_t deviceId, Array<char> *data);
 };
 #endif
