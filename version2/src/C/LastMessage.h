@@ -10,7 +10,6 @@
  * @version 1.0
  */
 
-
 class LastMessage : public Entry {
 private:
 	int64_t machineid;
@@ -22,7 +21,6 @@ public:
 		machineid(_machineid),
 		seqnum(_seqnum) {
 	}
-
 	int64_t getMachineID() { return machineid; }
 	int64_t getSequenceNumber() { return seqnum; }
 	void encode(ByteBuffer *bb);
