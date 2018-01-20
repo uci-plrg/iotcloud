@@ -76,7 +76,7 @@ public:
 		capacitymask = initialcapacity - 1;
 
 		threshold = (unsigned int)(initialcapacity * loadfactor);
-		size = 0;							// Initial number of elements in the hash
+		Size = 0;							// Initial number of elements in the hash
 	}
 
 	/** @brief Hash table destructor */
@@ -107,13 +107,13 @@ public:
 	}
 
 	/** @brief Reset the table to its initial state. */
-	void reset() {
+	void clear() {
 		memset(table, 0, capacity * sizeof(struct Hashlistnode<_Key, _Val>));
 		if (zero) {
 			ourfree(zero);
 			zero = NULL;
 		}
-		size = 0;
+		Size = 0;
 	}
 
 	/** Doesn't work with zero value */
@@ -142,7 +142,7 @@ public:
 			ourfree(zero);
 			zero = NULL;
 		}
-		size = 0;
+		Size = 0;
 	}
 
 	void resetAndDeleteVals() {
@@ -162,7 +162,7 @@ public:
 			ourfree(zero);
 			zero = NULL;
 		}
-		size = 0;
+		Size = 0;
 	}
 
 	void resetAndFreeVals() {
@@ -182,7 +182,7 @@ public:
 			ourfree(zero);
 			zero = NULL;
 		}
-		size = 0;
+		Size = 0;
 	}
 
 	/**
@@ -196,7 +196,7 @@ public:
 			_Val oldval;
 			if (!zero) {
 				zero = (struct Hashlistnode<_Key, _Val> *)ourmalloc(sizeof(struct Hashlistnode<_Key, _Val>));
-				size++;
+				Size++;
 				oldval = (_Val) 0;
 			} else
 				oldval = zero->val;
@@ -205,7 +205,7 @@ public:
 			return oldval;
 		}
 
-		if (size > threshold)
+		if (Size > threshold)
 			resize(capacity << 1);
 
 		struct Hashlistnode<_Key, _Val> *search;
@@ -231,7 +231,7 @@ public:
 		search->key = key;
 		search->val = val;
 		search->hashcode = hashcode;
-		size++;
+		Size++;
 		return (_Val) 0;
 	}
 
@@ -287,7 +287,7 @@ public:
 				_Val v = zero->val;
 				ourfree(zero);
 				zero = NULL;
-				size--;
+				Size--;
 				return v;
 			}
 		}
@@ -308,7 +308,7 @@ public:
 					//empty out this bin
 					search->val = (_Val) 1;
 					search->key = 0;
-					size--;
+					Size--;
 					return v;
 				}
 			index++;
@@ -316,8 +316,8 @@ public:
 		return (_Val)0;
 	}
 
-	unsigned int getSize() const {
-		return size;
+	unsigned int size() const {
+		return Size;
 	}
 
 
@@ -400,7 +400,7 @@ public:
 	struct Hashlistnode<_Key, _Val> *table;
 	struct Hashlistnode<_Key, _Val> *zero;
 	unsigned int capacity;
-	unsigned int size;
+	unsigned int Size;
 private:
 	unsigned int capacitymask;
 	unsigned int threshold;
