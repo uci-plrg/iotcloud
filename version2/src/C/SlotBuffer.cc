@@ -77,7 +77,7 @@ void SlotBuffer::putSlot(Slot *s) {
 	}
 }
 
-Slot * SlotBuffer::getSlot(int64_t seqnum) {
+Slot *SlotBuffer::getSlot(int64_t seqnum) {
 	int32_t diff = (int32_t) (seqnum - oldestseqn);
 	int32_t index = diff + tail;
 

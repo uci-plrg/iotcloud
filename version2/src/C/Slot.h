@@ -9,7 +9,7 @@
 #define HMAC_SIZE 32
 
 class Slot : public Liveness {
- private:
+private:
 	/** Sequence number of the slot. */
 	int64_t seqnum;
 	/** HMAC of previous slot. */
@@ -35,8 +35,8 @@ class Slot : public Liveness {
 
 public:
 	Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_prevhmac, Array<char> *_hmac, int64_t _localSequenceNumber);
-	Slot(Table * _table, int64_t _seqnum, int64_t _machineid, Array<char> *_prevhmac, int64_t _localSequenceNumber);
-	Slot(Table * _table, int64_t _seqnum, int64_t _machineid, int64_t _localSequenceNumber);
+	Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_prevhmac, int64_t _localSequenceNumber);
+	Slot(Table *_table, int64_t _seqnum, int64_t _machineid, int64_t _localSequenceNumber);
 
 	Array<char> *getHMAC() { return hmac; }
 	Array<char> *getPrevHMAC() { return prevhmac; }

@@ -30,7 +30,7 @@ Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_pre
 	freespace(SLOT_SIZE - getBaseSize()),
 	table(_table),
 	localSequenceNumber(_localSequenceNumber) {
-	}
+}
 
 Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, int64_t _localSequenceNumber) :
 	seqnum(_seqnum),
@@ -43,7 +43,7 @@ Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, int64_t _localSeq
 	freespace(SLOT_SIZE - getBaseSize()),
 	table(_table),
 	localSequenceNumber(_localSequenceNumber) {
-	}
+}
 
 Entry *Slot::addEntry(Entry *e) {
 	e = e->getCopy(this);
@@ -102,7 +102,7 @@ Slot *Slotdecode(Table *table, Array<char> *array, Mac *mac) {
 	return slot;
 }
 
-Array<char> *Slot::encode(Mac * mac) {
+Array<char> *Slot::encode(Mac *mac) {
 	Array<char> *array = new Array<char>(SLOT_SIZE);
 	ByteBuffer *bb = ByteBuffer_wrap(array);
 	/* Leave space for the slot HMAC.  */

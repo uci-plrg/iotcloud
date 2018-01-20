@@ -5,12 +5,12 @@ typedef uint32_t uint;
 #define CMEMALLOC ;
 #define model_print printf
 #define ASSERT(expr) \
-	do {												 \
-		if (!(expr)) {																											\
+	do {                         \
+		if (!(expr)) {                                                      \
 			fprintf(stderr, "Error: assertion failed in %s at line %d\n", __FILE__, __LINE__); \
 			/* print_trace(); // Trace printing may cause dynamic memory allocation */ \
-			exit(EXIT_FAILURE);																								\
-		}																																		\
+			exit(EXIT_FAILURE);                                               \
+		}                                                                   \
 	} while (0)
 
 #include "hashset.h"

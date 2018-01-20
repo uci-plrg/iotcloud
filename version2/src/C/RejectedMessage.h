@@ -26,8 +26,8 @@ private:
 	/* Set of machines that have not received notification. */
 	Hashset<int64_t> *watchset;
 
- public:
- RejectedMessage(Slot *slot, int64_t _sequencenum, int64_t _machineid, int64_t _oldseqnum, int64_t _newseqnum, bool _equalto) : Entry(slot),
+public:
+	RejectedMessage(Slot *slot, int64_t _sequencenum, int64_t _machineid, int64_t _oldseqnum, int64_t _newseqnum, bool _equalto) : Entry(slot),
 		sequencenum(_sequencenum),
 		machineid(_machineid),
 		oldseqnum(_oldseqnum),

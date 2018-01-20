@@ -53,13 +53,13 @@ public:
 			ourfree(array);
 	}
 
-	bool equals(Array<type> * _array) {
+	bool equals(Array<type> *_array) {
 		if (_array->size != size)
 			return false;
-		int cmp=memcmp(array, _array->array, size * sizeof(type));
+		int cmp = memcmp(array, _array->array, size * sizeof(type));
 		return cmp == 0;
 	}
-	
+
 	type get(uint index) const {
 		return array[index];
 	}
@@ -82,7 +82,7 @@ private:
 };
 
 template<typename type>
-void System_arraycopy(Array<type> * src, int32_t srcPos, Array<type> *dst, int32_t dstPos, int32_t len) {
+void System_arraycopy(Array<type> *src, int32_t srcPos, Array<type> *dst, int32_t dstPos, int32_t len) {
 	if (srcPos + len > src->length() ||
 			dstPos + len > dst->length())
 		ASSERT(0);

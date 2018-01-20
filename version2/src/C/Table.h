@@ -110,7 +110,7 @@ private:
 	/**
 	 * Checks for malicious activity and updates the local copy of the block chain.
 	 */
-	void validateAndUpdate(Array<Slot> * newSlots, bool acceptUpdatesToLocal);
+	void validateAndUpdate(Array<Slot> *newSlots, bool acceptUpdatesToLocal);
 
 	void updateLiveStateFromServer();
 
@@ -233,11 +233,11 @@ private:
 	/**
 	 * Check if the HMAC chain is not violated
 	 */
-	void checkHMACChain(SlotIndexer indexer, Array<Slot> * newSlots);
+	void checkHMACChain(SlotIndexer indexer, Array<Slot> *newSlots);
 
 
 public:
-	Table(IoTString * baseurl, IoTString * password, int64_t _localMachineId, int listeningPort);
+	Table(IoTString *baseurl, IoTString *password, int64_t _localMachineId, int listeningPort);
 	Table(CloudComm _cloud, int64_t _localMachineId);
 
 	/**
@@ -250,7 +250,7 @@ public:
 	 * Rebuild the table from scratch by pulling the latest block chain from the server.
 	 */
 	void rebuild();
-	void addLocalCommunication(int64_t arbitrator, IoTString* hostName, int portNumber);
+	void addLocalCommunication(int64_t arbitrator, IoTString *hostName, int portNumber);
 	uint64_t getArbitrator(IoTString *key);
 	void close();
 	IoTString *getCommitted(IoTString *key);
