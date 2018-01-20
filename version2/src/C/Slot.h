@@ -4,7 +4,6 @@
 #include "common.h"
 #include "Liveness.h"
 
-
 #define SLOT_SIZE 2048
 #define HMAC_SIZE 32
 
@@ -53,8 +52,8 @@ public:
 	void decrementLiveCount();
 	bool isLive() { return livecount > 0; }
 	Array<char> *getSlotCryptIV();
-	friend Slot *Slotdecode(Table *table, Array<char> *array, Mac *mac);
+	friend Slot *Slot_decode(Table *table, Array<char> *array, Mac *mac);
 };
 
-Slot *Slotdecode(Table *table, Array<char> *array, Mac *mac);
+Slot *Slot_decode(Table *table, Array<char> *array, Mac *mac);
 #endif

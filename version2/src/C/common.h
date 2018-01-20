@@ -57,4 +57,5 @@ class Thread;
 class DataInputStream;
 class URL;
 class Random;
+class Key;
 #endif

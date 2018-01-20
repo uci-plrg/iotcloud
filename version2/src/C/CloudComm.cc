@@ -4,6 +4,7 @@
 #include "IoTString.h"
 #include "Error.h"
 #include "URL.h"
+#include "Mac.h"
 
 /**
  * Empty Constructor needed for child class.
