@@ -7,7 +7,7 @@ private:
 	int64_t fldstartTime;
 	int64_t fldtotalTime;
 
- public:
+public:
 	TimingSingleton() : fldstartTime(0),
 		fldtotalTime(0) {
 	}
