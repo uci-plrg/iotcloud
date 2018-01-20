@@ -48,7 +48,7 @@ void Transaction::addPartDecode(TransactionPart *newPart) {
 	clientLocalSequenceNumber = newPart->getClientLocalSequenceNumber();
 	machineId = newPart->getMachineId();
 
-	TransactionPart * previoslySeenPart = parts->put(newPart->getPartNumber(), newPart);
+	TransactionPart *previoslySeenPart = parts->put(newPart->getPartNumber(), newPart);
 
 	if (previoslySeenPart != NULL) {
 		// Set dead the old one since the new one is a rescued version of this part
@@ -198,7 +198,7 @@ void Transaction::setDead() {
 
 	// Make all the parts of this transaction dead
 	for (int32_t partNumber : parts->keySet()) {
-		TransactionPart* part = parts->get(partNumber);
+		TransactionPart *part = parts->get(partNumber);
 		part->setDead();
 	}
 }
@@ -227,7 +227,7 @@ void Transaction::decodeTransactionData() {
 	}
 
 	// Decoder Object
-	ByteBuffer* bbDecode = ByteBuffer_wrap(combinedData);
+	ByteBuffer *bbDecode = ByteBuffer_wrap(combinedData);
 
 	// Decode how many key value pairs need to be decoded
 	int numberOfKVGuards = bbDecode->getInt();

@@ -44,6 +44,8 @@ class Transaction;
 class TransactionPart;
 class TransactionStatus;
 class Error;
+class Exception;
+class ServerException;
 
 //Code to write
 class SecretKeySpec;

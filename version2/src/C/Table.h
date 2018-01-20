@@ -110,7 +110,7 @@ private:
 	/**
 	 * Checks for malicious activity and updates the local copy of the block chain.
 	 */
-	void validateAndUpdate(Array<Slot*> *newSlots, bool acceptUpdatesToLocal);
+	void validateAndUpdate(Array<Slot *> *newSlots, bool acceptUpdatesToLocal);
 
 	void updateLiveStateFromServer();
 
@@ -146,7 +146,7 @@ private:
 
 	void arbitrateFromServer();
 
-	Pair<bool, bool> arbitrateOnLocalTransaction(Transaction * transaction);
+	Pair<bool, bool> arbitrateOnLocalTransaction(Transaction *transaction);
 
 	/**
 	 * Compacts the arbitration data my merging commits and aggregating aborts so that a single large push of commits can be done instead of many small updates
@@ -186,7 +186,7 @@ private:
 	/**
 	 * Add the new key to the arbitrators table and update the set of live new keys (in case of a rescued new key message)
 	 */
-	void processEntry(NewKey * entry);
+	void processEntry(NewKey *entry);
 
 	/**
 	 * Process new table status entries and set dead the old ones as new ones come in.
@@ -228,12 +228,12 @@ private:
 	 * Add a rejected message entry to the watch set to keep track of which clients have seen that
 	 * rejected message entry and which have not.
 	 */
-	void addWatchVector(int64_t machineId, RejectedMessage * entry);
+	void addWatchVector(int64_t machineId, RejectedMessage *entry);
 
 	/**
 	 * Check if the HMAC chain is not violated
 	 */
-	void checkHMACChain(SlotIndexer * indexer, Array<Slot*> *newSlots);
+	void checkHMACChain(SlotIndexer *indexer, Array<Slot *> *newSlots);
 
 
 public:
@@ -249,7 +249,7 @@ public:
 	/**
 	 * Rebuild the table from scratch by pulling the latest block chain from the server.
 	 */
-	bool update();
+
 	void rebuild();
 	void addLocalCommunication(int64_t arbitrator, IoTString *hostName, int portNumber);
 	int64_t getArbitrator(IoTString *key);
@@ -257,6 +257,8 @@ public:
 	IoTString *getCommitted(IoTString *key);
 	IoTString *getSpeculative(IoTString *key);
 	IoTString *getCommittedAtomic(IoTString *key);
+	IoTString *getSpeculativeAtomic(IoTString *key);
+	bool update();
 	bool createNewKey(IoTString *keyName, int64_t machineId);
 	void startTransaction();
 	void addKV(IoTString *key, IoTString *value);
