@@ -20,7 +20,7 @@ int CommitPart::getSize() {
 	return (3 * sizeof(int64_t)) + (2 * sizeof(int32_t)) + (2 * sizeof(char)) + data->length();
 }
 
-void CommitPart::setSlot(Slot* s) {
+void CommitPart::setSlot(Slot *s) {
 	parentslot = s;
 }
 

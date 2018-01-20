@@ -17,7 +17,7 @@ private:
 	int64_t clientLocalSequenceNumber;
 	int64_t arbitratorId;
 	int64_t machineId;
-	Pair<uint64_t, uint64_t> *transactionId;
+	Pair<int64_t, int64_t> *transactionId;
 	int nextPartToSend;
 	bool flddidSendAPartToServer;
 	TransactionStatus *transactionStatus;

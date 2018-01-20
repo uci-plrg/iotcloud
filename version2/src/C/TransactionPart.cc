@@ -68,7 +68,7 @@ Entry *TransactionPart_decode(Slot *s, ByteBuffer *bb) {
 	Array<char> *data = new Array<char>(dataSize);
 	bb->get(data);
 
-	TransactionPart * returnTransactionPart = new TransactionPart(s, machineId, arbitratorId, clientLocalSequenceNumber, partNumber, data, isLastPart);
+	TransactionPart *returnTransactionPart = new TransactionPart(s, machineId, arbitratorId, clientLocalSequenceNumber, partNumber, data, isLastPart);
 	returnTransactionPart->setSequenceNumber(sequenceNumber);
 
 	return returnTransactionPart;
