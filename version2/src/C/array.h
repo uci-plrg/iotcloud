@@ -53,6 +53,13 @@ public:
 			ourfree(array);
 	}
 
+	bool equals(Array<type> * _array) {
+		if (_array->size != size)
+			return false;
+		int cmp=memcmp(array, _array->array, size * sizeof(type));
+		return cmp == 0;
+	}
+	
 	type get(uint index) const {
 		return array[index];
 	}

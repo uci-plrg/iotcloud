@@ -12,8 +12,10 @@ public:
 	int32_t getInt();
 	char get();
 	void get(Array<char> * array);
+	void position(int32_t newPosition);
 	Array<char> * array();
  private:
 };
 ByteBuffer * ByteBuffer_wrap(Array<char> * array);
+ByteBuffer * ByteBuffer_allocate(uint size);
 #endif

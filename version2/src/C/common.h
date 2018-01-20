@@ -39,14 +39,18 @@ class SlotBuffer;
 class SlotIndexer;
 class Table;
 class TableStatus;
-class ThreeTuple;
 class TimingSingleton;
 class Transaction;
 class TransactionPart;
 class TransactionStatus;
-class Mac;
 class Error;
 
-
-
+//Code to write
+class SecretKeySpec;
+class Mac;
+class SecureRandom;
+class Thread;
+class DataInputStream;
+class URL;
+class Random;
 #endif
