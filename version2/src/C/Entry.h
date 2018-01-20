@@ -46,7 +46,6 @@ public:
 	 */
 	virtual void encode(ByteBuffer *bb) = 0;
 
-
 	/**
 	 * Returns the size in chars the entry object will take in the char
 	 * array.

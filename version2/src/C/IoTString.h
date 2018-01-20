@@ -21,10 +21,14 @@ private:
 
 public:
 	IoTString(Array<char> *_array) : array(new Array<char>(_array)) {}
+
 	IoTString(const char *_array) {
 		int32_t len = strlen(_array);
 		array = new Array<char>(len);
 		strcpy(array->internalArray(), _array);
+	}
+
+	IoTString(IoTString *string) : array(new Array<char>(string->array)) {
 	}
 
 	~IoTString() {

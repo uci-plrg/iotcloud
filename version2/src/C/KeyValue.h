@@ -18,6 +18,7 @@ public:
 		key(_key),
 		value(_value) {
 	}
+	~KeyValue();
 
 	IoTString *getKey() { return key; }
 	IoTString *getValue() { return value; }

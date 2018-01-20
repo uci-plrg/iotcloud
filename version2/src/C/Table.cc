@@ -1103,12 +1103,9 @@ ThreeTuple<bool, bool, Array<Slot *> *> Table::sendSlotsToServer(Slot *slot, int
  * Returns false if a resize was needed
  */
 ThreeTuple<bool, int32_t, bool> Table::fillSlot(Slot *slot, bool resize, NewKey *newKeyEntry) {
-
-
 	int newSize = 0;
 	if (liveSlotCount > bufferResizeThreshold) {
 		resize = true;	//Resize is forced
-
 	}
 
 	if (resize) {
@@ -1177,22 +1174,14 @@ ThreeTuple<bool, int32_t, bool> Table::fillSlot(Slot *slot, bool resize, NewKey 
 	}
 
 	if (pendingTransactionQueue->size() > 0) {
-
 		Transaction *transaction = pendingTransactionQueue->get(0);
-
 		// Set the transaction sequence number if it has yet to be inserted into the block chain
-		// if ((!transaction->didSendAPartToServer() && !transaction->getServerFailure()) || (transaction->getSequenceNumber() == -1)) {
-		//  transaction->setSequenceNumber(slot->getSequenceNumber());
-		// }
-
 		if ((!transaction->didSendAPartToServer()) || (transaction->getSequenceNumber() == -1)) {
 			transaction->setSequenceNumber(slot->getSequenceNumber());
 		}
 
-
 		while (true) {
 			TransactionPart *part = transaction->getNextPartToSend();
-
 			if (part == NULL) {
 				// Ran out of parts to send for this transaction so move on
 				break;
