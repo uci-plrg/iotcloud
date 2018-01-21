@@ -54,12 +54,6 @@ Entry *Slot::addEntry(Entry *e) {
 	return e;
 }
 
-void Slot::removeEntry(Entry *e) {
-	entries->remove(e);
-	livecount--;
-	freespace += e->getSize();
-}
-
 void Slot::addShallowEntry(Entry *e) {
 	entries->add(e);
 	livecount++;

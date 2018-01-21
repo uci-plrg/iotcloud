@@ -40,7 +40,6 @@ public:
 	Array<char> *getHMAC() { return hmac; }
 	Array<char> *getPrevHMAC() { return prevhmac; }
 	Entry *addEntry(Entry *e);
-	void removeEntry(Entry *e);
 	bool hasSpace(Entry *e);
 	Vector<Entry *> *getEntries();
 	Array<char> *encode(Mac *mac);
