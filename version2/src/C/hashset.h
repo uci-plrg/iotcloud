@@ -11,22 +11,15 @@
 #define HASHSET_H
 #include "hashtable.h"
 
-template<typename _Key>
-struct Linknode {
-	_Key key;
-	Linknode<_Key> *prev;
-	Linknode<_Key> *next;
-};
-
 template<typename _Key, typename _KeyInt, int _Shift, unsigned int (*hash_function)(_Key), bool (*equals)(_Key, _Key)>
 class Hashset;
 
 template<typename _Key, typename _KeyInt = uintptr_t, int _Shift = 0, unsigned int (*hash_function)(_Key) = defaultHashFunction<_Key, _Shift, _KeyInt>, bool (*equals)(_Key, _Key) = defaultEquals<_Key> >
 class SetIterator {
 public:
-	SetIterator(Linknode<_Key> *_curr, Hashset <_Key, _KeyInt, _Shift, hash_function, equals> *_set) :
-		curr(_curr),
-		set(_set)
+ SetIterator(Hashlistnode<_Key, _Key> *_curr, Hashtable <_Key, _Key, _KeyInt, _Shift, hash_function, equals> *_table) :
+curr(_curr),
+table(_table)
 	{
 	}
 
@@ -67,33 +60,25 @@ public:
 
 	void remove() {
 		_Key k = last->key;
-		set->remove(k);
+		table->remove(k);
 	}
 
 private:
-	Linknode<_Key> *curr;
-	Linknode<_Key> *last;
-	Hashset <_Key, _KeyInt, _Shift, hash_function, equals> *set;
+Hashlistnode<_Key,_Key> *curr;
+Hashlistnode<_Key, _Key> *last;
+Hashtable <_Key, _Key, _KeyInt, _Shift, hash_function, equals> *table;
 };
 
 template<typename _Key, typename _KeyInt = uintptr_t, int _Shift = 0, unsigned int (*hash_function)(_Key) = defaultHashFunction<_Key, _Shift, _KeyInt>, bool (*equals)(_Key, _Key) = defaultEquals<_Key> >
 class Hashset {
 public:
 	Hashset(unsigned int initialcapacity = 16, double factor = 0.5) :
-		table(new Hashtable<_Key, Linknode<_Key> *, _KeyInt, _Shift, hash_function, equals>(initialcapacity, factor)),
-		list(NULL),
-		tail(NULL)
+table(new Hashtable<_Key, _Key, _KeyInt, _Shift, hash_function, equals>(initialcapacity, factor))
 	{
 	}
 
 	/** @brief Hashset destructor */
 	~Hashset() {
-		Linknode<_Key> *tmp = list;
-		while (tmp != NULL) {
-			Linknode<_Key> *tmpnext = tmp->next;
-			ourfree(tmp);
-			tmp = tmpnext;
-		}
 		delete table;
 	}
 
@@ -107,25 +92,7 @@ public:
 	}
 
 	void clear() {
-		Linknode<_Key> *tmp = list;
-		while (tmp != NULL) {
-			Linknode<_Key> *tmpnext = tmp->next;
-			ourfree(tmp);
-			tmp = tmpnext;
-		}
-		list = tail = NULL;
 		table->clear();
-	}
-
-	void resetAndDelete() {
-		Linknode<_Key> *tmp = list;
-		while (tmp != NULL) {
-			Linknode<_Key> *tmpnext = tmp->next;
-			ourfree(tmp);
-			tmp = tmpnext;
-		}
-		list = tail = NULL;
-		table->resetAndDeleteKeys();
 	}
 
 	/** @brief Adds a new key to the hashset.  Returns false if the key
@@ -142,77 +109,32 @@ public:
 	 *  is already present. */
 
 	bool add(_Key key) {
-		Linknode<_Key> *val = table->get(key);
-		if (val == NULL) {
-			Linknode<_Key> *newnode = (Linknode<_Key> *)ourmalloc(sizeof(struct Linknode<_Key>));
-			newnode->prev = tail;
-			newnode->next = NULL;
-			newnode->key = key;
-			if (tail != NULL)
-				tail->next = newnode;
-			else
-				list = newnode;
-			tail = newnode;
-			table->put(key, newnode);
+		if (!table->contains(key)) {
+			table->put(key, key);
 			return true;
 		} else
 			return false;
-	}
-
-	/** @brief Return random key from set. */
-
-	_Key getRandomElement() {
-		if (size() == 0)
-			return NULL;
-		else if (size() < 6) {
-			uint count = random() % size();
-			Linknode<_Key> *ptr = list;
-			while (count > 0) {
-				ptr = ptr->next;
-				count--;
-			}
-			return ptr->key;
-		} else
-			return table->getRandomValue()->key;
 	}
 
 	/** @brief Gets the original key corresponding to this one from the
 	 *  hashset.  Returns NULL if not present. */
 
 	_Key get(_Key key) {
-		Linknode<_Key> *val = table->get(key);
-		if (val != NULL)
-			return val->key;
-		else
-			return NULL;
+		return table->get(key);
 	}
 
 	_Key getFirstKey() {
-		return list->key;
+		return table->list->key;
 	}
 
 	bool contains(_Key key) {
-		return table->get(key) != NULL;
+		return table->contains(key);
 	}
 
 	bool remove(_Key key) {
-		Linknode<_Key> *oldlinknode;
-		oldlinknode = table->get(key);
-		if (oldlinknode == NULL) {
+		if (!table->contains(key))
 			return false;
-		}
 		table->remove(key);
-
-		//remove link node from the list
-		if (oldlinknode->prev == NULL)
-			list = oldlinknode->next;
-		else
-			oldlinknode->prev->next = oldlinknode->next;
-		if (oldlinknode->next != NULL)
-			oldlinknode->next->prev = oldlinknode->prev;
-		else
-			tail = oldlinknode->prev;
-		ourfree(oldlinknode);
 		return true;
 	}
 
@@ -225,7 +147,7 @@ public:
 	}
 
 	SetIterator<_Key, _KeyInt, _Shift, hash_function, equals> *iterator() {
-		return new SetIterator<_Key, _KeyInt, _Shift, hash_function, equals>(list, this);
+		return new SetIterator<_Key, _KeyInt, _Shift, hash_function, equals>(table->list, table);
 	}
 
 	/** Override: new operator */
@@ -248,8 +170,11 @@ public:
 		ourfree(p);
 	}
 private:
-	Hashtable<_Key, Linknode<_Key> *, _KeyInt, _Shift, hash_function, equals> *table;
-	Linknode<_Key> *list;
-	Linknode<_Key> *tail;
+	Hashtable<_Key, _Key, _KeyInt, _Shift, hash_function, equals> *table;
 };
+
+template<typename _Key, typename _KeyInt, int _Shift, unsigned int (*hash_function)(_Key), bool (*equals)(_Key, _Key)>
+	SetIterator<_Key, _KeyInt, _Shift, hash_function, equals> * getKeyIterator(Hashtable<_Key,_Key,_KeyInt,_Shift,hash_function,equals> *table) {
+	return new SetIterator<_Key, _KeyInt, _Shift, hash_function, equals>(table->list, table);
+}
 #endif

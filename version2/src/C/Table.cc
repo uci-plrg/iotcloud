@@ -11,6 +11,9 @@
 #include "Transaction.h"
 #include "LastMessage.h"
 #include "Random.h"
+#include "ByteBuffer.h"
+#include "Abort.h"
+#include "CommitPart.h"
 
 
 Table::Table(IoTString *baseurl, IoTString *password, int64_t _localMachineId, int listeningPort) :
@@ -153,12 +156,12 @@ void Table::init() {
 	lastMessageTable = new Hashtable<int64_t, Pair<int64_t, Liveness *> >();
 	rejectedMessageWatchVectorTable = new Hashtable<int64_t, Hashset<RejectedMessage *> * >();
 	arbitratorTable = new Hashtable<IoTString *, int64_t>();
-	liveAbortTable = new Hashtable<Pair<int64_t, int64_t>, Abort *>();
-	newTransactionParts = new Hashtable<int64_t, Hashtable<Pair<int64_t, int32_t>, TransactionPart *> *>();
-	newCommitParts = new Hashtable<int64_t, Hashtable<Pair<int64_t, int32_t>, CommitPart *> *>();
+	liveAbortTable = new Hashtable<Pair<int64_t, int64_t>, Abort *, uintptr_t, 0, pairHashFunction, pairEquals>();
+	newTransactionParts = new Hashtable<int64_t, Hashtable<Pair<int64_t, int32_t>, TransactionPart *, uintptr_t, 0, pairHashFunction, pairEquals> *>();
+	newCommitParts = new Hashtable<int64_t, Hashtable<Pair<int64_t, int32_t>, CommitPart *, uintptr_t, 0, pairHashFunction, pairEquals> *>();
 	lastArbitratedTransactionNumberByArbitratorTable = new Hashtable<int64_t, int64_t>();
 	liveTransactionBySequenceNumberTable = new Hashtable<int64_t, Transaction *>();
-	liveTransactionByTransactionIdTable = new Hashtable<Pair<int64_t, int64_t>, Transaction *>();
+	liveTransactionByTransactionIdTable = new Hashtable<Pair<int64_t, int64_t>, Transaction *, uintptr_t, 0, pairHashFunction, pairEquals>();
 	liveCommitsTable = new Hashtable<int64_t, Hashtable<int64_t, Commit *> >();
 	liveCommitsByKeyTable = new Hashtable<IoTString *, Commit *>();
 	lastCommitSeenSequenceNumberByArbitratorTable = new Hashtable<int64_t, int64_t>();
@@ -168,7 +171,7 @@ void Table::init() {
 	transactionPartsSent = new Hashtable<Transaction *, Vector<int32_t> *>();
 	outstandingTransactionStatus = new Hashtable<int64_t, TransactionStatus *>();
 	liveAbortsGeneratedByLocal = new Hashtable<int64_t, Abort *>();
-	offlineTransactionsCommittedAndAtServer = new Hashset<Pair<int64_t, int64_t> >();
+	offlineTransactionsCommittedAndAtServer = new Hashset<Pair<int64_t, int64_t>, uintptr_t, 0, pairHashFunction, pairEquals>();
 	localCommunicationTable = new Hashtable<int64_t, Pair<IoTString *, int32_t> >();
 	lastTransactionSeenFromMachineFromServer = new Hashtable<int64_t, int64_t>();
 	pendingSendArbitrationRounds = new Vector<ArbitrationRound *>();
@@ -396,9 +399,12 @@ TransactionStatus *Table::commitTransaction() {
 	} catch (ServerException *e) {
 
 		Hashset<int64_t> *arbitratorTriedAndFailed = new Hashset<int64_t>();
-		for (Iterator<Transaction *> *iter = pendingTransactionQueue->iterator(); iter->hasNext(); ) {
-			Transaction *transaction = iter->next();
-
+		uint size = pendingTransactionQueue->size();
+		uint oldindex = 0;
+		for(int iter = 0; iter < size; iter++) {
+			Transaction *transaction = pendingTransactionQueue->get(iter);
+			pendingTransactionQueue->set(oldindex++, pendingTransactionQueue->get(iter));
+			
 			if (arbitratorTriedAndFailed->contains(transaction->getArbitrator())) {
 				// Already contacted this client so ignore all attempts to contact this client
 				// to preserve ordering for arbitrator
@@ -407,20 +413,21 @@ TransactionStatus *Table::commitTransaction() {
 
 			Pair<bool, bool> sendReturn = sendTransactionToLocal(transaction);
 
-			if (sendReturn->getFirst()) {
+			if (sendReturn.getFirst()) {
 				// Failed to contact over local
 				arbitratorTriedAndFailed->add(transaction->getArbitrator());
 			} else {
 				// Successful contact or should not contact
 
-				if (sendReturn->getSecond()) {
+				if (sendReturn.getSecond()) {
 					// did arbitrate
-					iter->remove();
+					oldindex--;
 				}
 			}
 		}
 	}
-
+	pendingTransactionQueue->setSize(oldindex);
+	
 	updateLiveStateFromLocal();
 
 	return transactionStatus;
@@ -447,7 +454,7 @@ bool Table::sendToServer(NewKey *newKey) {
 				fromRetry = true;
 				ThreeTuple<bool, bool, Array<Slot *> *> sendSlotsReturn = sendSlotsToServer(lastSlotAttemptedToSend, lastNewSize, lastIsNewKey);
 
-				if (sendSlotsReturn->getFirst()) {
+				if (sendSlotsReturn.getFirst()) {
 					if (newKey != NULL) {
 						if (lastInsertedNewKey && (lastNewKey->getKey() == newKey->getKey()) && (lastNewKey->getMachineID() == newKey->getMachineID())) {
 							newKey = NULL;
@@ -472,7 +479,7 @@ bool Table::sendToServer(NewKey *newKey) {
 						}
 					}
 				} else {
-					newSlots = sendSlotsReturn->getThird();
+					newSlots = sendSlotsReturn.getThird();
 					bool isInserted = false;
 					for (uint si = 0; si < newSlots->length(); si++) {
 						Slot *s = newSlots->get(si);
@@ -542,9 +549,9 @@ bool Table::sendToServer(NewKey *newKey) {
 					}
 				}
 
-				if (sendSlotsReturn->getThird()->length() != 0) {
+				if (sendSlotsReturn.getThird()->length() != 0) {
 					// insert into the local block chain
-					validateAndUpdate(sendSlotsReturn->getThird(), true);
+					validateAndUpdate(sendSlotsReturn.getThird(), true);
 				}
 				// continue;
 			} else {
@@ -650,9 +657,9 @@ bool Table::sendToServer(NewKey *newKey) {
 
 			// Try to fill the slot with data
 			ThreeTuple<bool, int32_t, bool> fillSlotsReturn = fillSlot(slot, false, newKey);
-			bool needsResize = fillSlotsReturn->getFirst();
-			int newSize = fillSlotsReturn->getSecond();
-			bool insertedNewKey = fillSlotsReturn->getThird();
+			bool needsResize = fillSlotsReturn.getFirst();
+			int newSize = fillSlotsReturn.getSecond();
+			bool insertedNewKey = fillSlotsReturn.getThird();
 
 			if (needsResize) {
 				// Reset which transaction to send
@@ -684,7 +691,7 @@ bool Table::sendToServer(NewKey *newKey) {
 
 			ThreeTuple<bool, bool, Array<Slot *> *> sendSlotsReturn = sendSlotsToServer(slot, newSize, newKey != NULL);
 
-			if (sendSlotsReturn->getFirst()) {
+			if (sendSlotsReturn.getFirst()) {
 
 				// Did insert into the block chain
 
@@ -740,9 +747,9 @@ bool Table::sendToServer(NewKey *newKey) {
 			pendingSendArbitrationEntriesToDelete->clear();
 			transactionPartsSent->clear();
 
-			if (sendSlotsReturn->getThird()->length() != 0) {
+			if (sendSlotsReturn.getThird()->length() != 0) {
 				// insert into the local block chain
-				validateAndUpdate(sendSlotsReturn->getThird(), true);
+				validateAndUpdate(sendSlotsReturn.getThird(), true);
 			}
 		}
 
@@ -801,7 +808,7 @@ bool Table::updateFromLocal(int64_t machineId) {
 	bbEncode->putInt(0);
 
 	// Send by local
-	Array<char> *returnData = cloud->sendLocalData(sendData, localSequenceNumber, localCommunicationInformation->getFirst(), localCommunicationInformation->getSecond());
+	Array<char> *returnData = cloud->sendLocalData(sendData, localSequenceNumber, localCommunicationInformation.getFirst(), localCommunicationInformation.getSecond());
 	localSequenceNumber++;
 
 	if (returnData == NULL) {
@@ -816,10 +823,10 @@ bool Table::updateFromLocal(int64_t machineId) {
 	for (int i = 0; i < numberOfEntries; i++) {
 		char type = bbDecode->get();
 		if (type == TypeAbort) {
-			Abort *abort = (Abort)Abort_decode(NULL, bbDecode);
+			Abort *abort = (Abort*)Abort_decode(NULL, bbDecode);
 			processEntry(abort);
 		} else if (type == TypeCommitPart) {
-			CommitPart *commitPart = (CommitPart)CommitPart_decode(NULL, bbDecode);
+			CommitPart *commitPart = (CommitPart*)CommitPart_decode(NULL, bbDecode);
 			processEntry(commitPart);
 		}
 	}
@@ -863,7 +870,7 @@ Pair<bool, bool> Table::sendTransactionToLocal(Transaction *transaction) {
 
 
 	// Send by local
-	Array<char> *returnData = cloud->sendLocalData(sendData, localSequenceNumber, localCommunicationInformation->getFirst(), localCommunicationInformation->getSecond());
+	Array<char> *returnData = cloud->sendLocalData(sendData, localSequenceNumber, localCommunicationInformation.getFirst(), localCommunicationInformation.getSecond());
 	localSequenceNumber++;
 
 	if (returnData == NULL) {
@@ -881,7 +888,7 @@ Pair<bool, bool> Table::sendTransactionToLocal(Transaction *transaction) {
 	for (int i = 0; i < numberOfEntries; i++) {
 		char type = bbDecode->get();
 		if (type == TypeAbort) {
-			Abort *abort = (Abort)Abort_decode(NULL, bbDecode);
+			Abort *abort = (Abort*)Abort_decode(NULL, bbDecode);
 
 			if ((abort->getTransactionMachineId() == localMachineId) && (abort->getTransactionClientLocalSequenceNumber() == transaction->getClientLocalSequenceNumber())) {
 				foundAbort = true;
@@ -889,7 +896,7 @@ Pair<bool, bool> Table::sendTransactionToLocal(Transaction *transaction) {
 
 			processEntry(abort);
 		} else if (type == TypeCommitPart) {
-			CommitPart *commitPart = (CommitPart)CommitPart_decode(NULL, bbDecode);
+			CommitPart *commitPart = (CommitPart*)CommitPart_decode(NULL, bbDecode);
 			processEntry(commitPart);
 		}
 	}
@@ -938,8 +945,8 @@ Array<char> *Table::acceptDataFromLocal(Array<char> *data) {
 
 		// Arbitrate on transaction and pull relevant return data
 		Pair<bool, bool> localArbitrateReturn = arbitrateOnLocalTransaction(transaction);
-		couldArbitrate = localArbitrateReturn->getFirst();
-		didCommit = localArbitrateReturn->getSecond();
+		couldArbitrate = localArbitrateReturn.getFirst();
+		didCommit = localArbitrateReturn.getSecond();
 
 		updateLiveStateFromLocal();
 
@@ -981,7 +988,7 @@ Array<char> *Table::acceptDataFromLocal(Array<char> *data) {
 
 			unseenArbitrations->addAll(commit->getParts()->values());
 
-			for (CommitPart commitPart : commit->getParts()->values()) {
+			for (CommitPart *commitPart : commit->getParts()->values()) {
 				returnDataSize += commitPart->getSize();
 			}
 		}
@@ -1013,10 +1020,11 @@ Array<char> *Table::acceptDataFromLocal(Array<char> *data) {
 	}
 
 	bbEncode->putInt(unseenArbitrations->size());
-	for (Entry *entry : unseenArbitrations) {
+	uint size = unseenArbitrations->size();
+	for(uint i = 0; i< size; i++) {
+		Entry * entry = unseenArbitrations->get(i);
 		entry->encode(bbEncode);
 	}
-
 
 	localSequenceNumber++;
 	return returnData;
@@ -1044,14 +1052,17 @@ ThreeTuple<bool, bool, Array<Slot *> *> Table::sendSlotsToServer(Slot *slot, int
 		if (hadPartialSendToServer) {
 
 			bool isInserted = false;
-			for (Slot *s : array) {
+			uint size = s->size();
+			for(uint i=0; i < size; i++) {
+				Slot *s = array->get(i);
 				if ((s->getSequenceNumber() == slot->getSequenceNumber()) && (s->getMachineID() == localMachineId)) {
 					isInserted = true;
 					break;
 				}
 			}
 
-			for (Slot *s : array) {
+			for(uint i=0; i < size; i++) {
+				Slot *s = array->get(i);
 				if (isInserted) {
 					break;
 				}
@@ -1107,9 +1118,9 @@ ThreeTuple<bool, int32_t, bool> Table::fillSlot(Slot *slot, bool resize, NewKey 
 	ThreeTuple<bool, bool, int64_t> mandatoryRescueReturn = doMandatoryResuce(slot, resize);
 
 	// Extract working variables
-	bool needsResize = mandatoryRescueReturn->getFirst();
-	bool seenLiveSlot = mandatoryRescueReturn->getSecond();
-	int64_t currentRescueSequenceNumber = mandatoryRescueReturn->getThird();
+	bool needsResize = mandatoryRescueReturn.getFirst();
+	bool seenLiveSlot = mandatoryRescueReturn.getSecond();
+	int64_t currentRescueSequenceNumber = mandatoryRescueReturn.getThird();
 
 	if (needsResize && !resize) {
 		// We need to resize but we are not resizing so return false
@@ -1266,14 +1277,11 @@ ThreeTuple<bool, bool, int64_t> Table::doMandatoryResuce(Slot *slot, bool resize
 		// Iterate over all the live entries and try to rescue them
 		for (Entry *liveEntry : liveEntries) {
 			if (slot->hasSpace(liveEntry)) {
-
 				// Enough space to rescue the entry
 				slot->addEntry(liveEntry);
 			} else if (currentSequenceNumber == firstIfFull) {
 				//if there's no space but the entry is about to fall off the queue
-				System->out->println("B");	//?
 				return ThreeTuple<bool, bool, int64_t>(true, seenLiveSlot, currentSequenceNumber);
-
 			}
 		}
 	}
@@ -1357,7 +1365,7 @@ void Table::validateAndUpdate(Array<Slot *> *newSlots, bool acceptUpdatesToLocal
 		// must have a last message message-> If not then the server is
 		// hiding slots
 		if (!machineSet->isEmpty()) {
-			throw new Error("Missing record for machines: " + machineSet);
+			throw new Error("Missing record for machines: ");
 		}
 	}
 
@@ -1446,7 +1454,7 @@ void Table::updateExpectedSize() {
  */
 void Table::checkNumSlots(int numberOfSlots) {
 	if (numberOfSlots != expectedsize) {
-		throw new Error("Server Error: Server did not send all slots->  Expected: " + expectedsize + " Received:" + numberOfSlots);
+		throw new Error("Server Error: Server did not send all slots->  Expected: ");
 	}
 }
 
@@ -2210,7 +2218,7 @@ void Table::processSlot(SlotIndexer *indexer, Slot *slot, bool acceptUpdatesToLo
 			processEntry((TableStatus *)entry, slot->getSequenceNumber());
 			break;
 		default:
-			throw new Error("Unrecognized type: " + entry->getType());
+			throw new Error("Unrecognized type: ");
 		}
 	}
 }
@@ -2282,7 +2290,7 @@ void Table::processEntry(RejectedMessage *entry, SlotIndexer *indexer) {
 			// a rejected slot
 			int64_t slotMachineId = slot->getMachineID();
 			if (isequal != (slotMachineId == machineId)) {
-				throw new Error("Server Error: Trying to insert rejected message for slot " + seqNum);
+				throw new Error("Server Error: Trying to insert rejected message for slot ");
 			}
 		}
 	}
@@ -2301,7 +2309,7 @@ void Table::processEntry(RejectedMessage *entry, SlotIndexer *indexer) {
 		}
 
 		Pair<int64_t, Liveness *> lastMessageValue = lastMessageEntry->getValue();
-		int64_t entrySequenceNumber = lastMessageValue->getFirst();
+		int64_t entrySequenceNumber = lastMessageValue.getFirst();
 
 		if (entrySequenceNumber < seq) {
 			// Add this rejected message to the set of messages that this
@@ -2345,7 +2353,7 @@ void Table::processEntry(Abort *entry) {
 		liveAbortsGeneratedByLocal->put(entry->getArbitratorLocalSequenceNumber(), entry);
 	}
 
-	if ((entry->getSequenceNumber() != -1) && (lastMessageTable->get(entry->getTransactionMachineId())->getFirst() >= entry->getSequenceNumber())) {
+	if ((entry->getSequenceNumber() != -1) && (lastMessageTable->get(entry->getTransactionMachineId()).getFirst() >= entry->getSequenceNumber())) {
 		// The machine already saw this so it is dead
 		entry->setDead();
 		liveAbortTable->remove(entry->getAbortId());
@@ -2400,7 +2408,7 @@ void Table::processEntry(TransactionPart *entry) {
 	}
 
 	// This part is still alive
-	Hashtable<Pair<int64_t, int32_t>, TransactionPart *> *transactionPart = newTransactionParts->get(entry->getMachineId());
+	Hashtable<Pair<int64_t, int32_t>, TransactionPart *, uintptr_t, 0, pairHashFunction, pairEquals> *transactionPart = newTransactionParts->get(entry->getMachineId());
 
 	if (transactionPart == NULL) {
 		// Dont have a table for this machine Id yet so make one
@@ -2502,8 +2510,8 @@ void Table::updateLastMessage(int64_t machineId, int64_t seqNum, Liveness *liven
 		return;
 	}
 
-	int64_t lastMessageSeqNum = lastMessageEntry->getFirst();
-	Liveness *lastEntry = lastMessageEntry->getSecond();
+	int64_t lastMessageSeqNum = lastMessageEntry.getFirst();
+	Liveness *lastEntry = lastMessageEntry.getSecond();
 
 	// If it is not our machine Id since we already set ours to dead
 	if (machineId != localMachineId) {
@@ -2520,12 +2528,12 @@ void Table::updateLastMessage(int64_t machineId, int64_t seqNum, Liveness *liven
 		if (hadPartialSendToServer) {
 			// We were not making any updates and we had a machine mismatch
 			if (lastMessageSeqNum > seqNum && !acceptUpdatesToLocal) {
-				throw new Error("Server Error: Mismatch on local machine sequence number, needed at least: " +  lastMessageSeqNum  + " got: " + seqNum);
+				throw new Error("Server Error: Mismatch on local machine sequence number, needed at least: ");
 			}
 		} else {
 			// We were not making any updates and we had a machine mismatch
 			if (lastMessageSeqNum != seqNum && !acceptUpdatesToLocal) {
-				throw new Error("Server Error: Mismatch on local machine sequence number, needed: " +  lastMessageSeqNum + " got: " + seqNum);
+				throw new Error("Server Error: Mismatch on local machine sequence number, needed: ");
 			}
 		}
 	} else {

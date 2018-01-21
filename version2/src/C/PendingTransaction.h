@@ -14,6 +14,7 @@ private:
 
 public:
 	PendingTransaction(int64_t _machineId);
+	~PendingTransaction();
 	/**
 	 * Add a new key value to the updates
 	 *

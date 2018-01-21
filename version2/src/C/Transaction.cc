@@ -210,19 +210,15 @@ Pair<int64_t, int64_t> Transaction::getId() {
 }
 
 void Transaction::setDead() {
-	if (isDead) {
-		// Already dead
-		return;
-	}
-
-	// Set dead
-	isDead = true;
-
-	// Make all the parts of this transaction dead
-	for (int32_t partNumber = 0; partNumber < parts->size(); partNumber ++) {
-		TransactionPart *part = parts->get(partNumber);
-		if (part != NULL)
-			part->setDead();
+	if (!isDead) {
+		// Set dead
+		isDead = true;
+		// Make all the parts of this transaction dead
+		for (int32_t partNumber = 0; partNumber < parts->size(); partNumber ++) {
+			TransactionPart *part = parts->get(partNumber);
+			if (part != NULL)
+				part->setDead();
+		}
 	}
 }
 

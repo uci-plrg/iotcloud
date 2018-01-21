@@ -1,14 +1,15 @@
 #include "Commit.h"
 #include "CommitPart.h"
 #include "ByteBuffer.h"
-#include "KeyValue.h"
+#include "IoTString.h"
 
 Commit::Commit() :
-	parts(new Hashtable<int32_t, CommitPart *>()),
+	parts(new Vector<CommitPart *>()),
+	partCount(0),
 	missingParts(NULL),
 	fldisComplete(false),
 	hasLastPart(false),
-	keyValueUpdateSet(new Hashset<KeyValue *>()),
+	keyValueUpdateSet(new Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue>()),
 	isDead(false),
 	sequenceNumber(-1),
 	machineId(-1),
@@ -17,11 +18,12 @@ Commit::Commit() :
 }
 
 Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transactionSequenceNumber) :
-	parts(new Hashtable<int32_t, CommitPart *>()),
+	parts(new Vector<CommitPart *>()),
+	partCount(0),
 	missingParts(NULL),
 	fldisComplete(true),
 	hasLastPart(false),
-	keyValueUpdateSet(new Hashset<KeyValue *>()),
+	keyValueUpdateSet(new Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue>()),
 	isDead(false),
 	sequenceNumber(_sequenceNumber),
 	machineId(_machineId),
@@ -36,11 +38,13 @@ void Commit::addPartDecode(CommitPart *newPart) {
 		return;
 	}
 
-	CommitPart *previoslySeenPart = parts->put(newPart->getPartNumber(), newPart);
-
-	if (previoslySeenPart != NULL) {
+	CommitPart *previouslySeenPart = parts->setExpand(newPart->getPartNumber(), newPart);
+	if(previouslySeenPart == NULL)
+		partCount++;
+	
+	if (previouslySeenPart != NULL) {
 		// Set dead the old one since the new one is a rescued version of this part
-		previoslySeenPart->setDead();
+		previouslySeenPart->setDead();
 	} else if (newPart->isLastPart()) {
 		missingParts = new Hashset<int32_t>();
 		hasLastPart = true;
@@ -82,7 +86,7 @@ int64_t Commit::getTransactionSequenceNumber() {
 	return transactionSequenceNumber;
 }
 
-Hashtable<int32_t, CommitPart *> *Commit::getParts() {
+Vector<CommitPart *> *Commit::getParts() {
 	return parts;
 }
 
@@ -99,21 +103,22 @@ void Commit::invalidateKey(IoTString *key) {
 	}
 }
 
-Hashset<KeyValue *> *Commit::getKeyValueUpdateSet() {
+Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *Commit::getKeyValueUpdateSet() {
 	return keyValueUpdateSet;
 }
 
 int32_t Commit::getNumberOfParts() {
-	return parts->size();
+	return partCount;
 }
 
 void Commit::setDead() {
 	if (!isDead) {
 		isDead = true;
 		// Make all the parts of this transaction dead
-		for (int32_t partNumber : parts->keySet()) {
+		for (int32_t partNumber = 0; partNumber < parts->size(); partNumber ++) {
 			CommitPart *part = parts->get(partNumber);
-			part->setDead();
+			if (parts!=NULL)
+				part->setDead();
 		}
 	}
 }
@@ -124,6 +129,7 @@ CommitPart *Commit::getPart(int index) {
 
 void Commit::createCommitParts() {
 	parts->clear();
+	partCount = 0;
 	// Convert to chars
 	Array<char> *charData = convertDataToBytes();
 
@@ -144,8 +150,8 @@ void Commit::createCommitParts() {
 		Array<char> *partData = new Array<char>(copySize);
 		System_arraycopy(charData, currentPosition, partData, 0, copySize);
 
-		CommitPart part = new CommitPart(NULL, machineId, sequenceNumber, transactionSequenceNumber, commitPartCount, partData, isLastPart);
-		parts->put(part->getPartNumber(), part);
+		CommitPart* part = new CommitPart(NULL, machineId, sequenceNumber, transactionSequenceNumber, commitPartCount, partData, isLastPart);
+		parts->setExpand(part->getPartNumber(), part);
 
 		// Update position, count and remaining
 		currentPosition += copySize;
@@ -157,19 +163,22 @@ void Commit::createCommitParts() {
 void Commit::decodeCommitData() {
 	// Calculate the size of the data section
 	int dataSize = 0;
-	for (int i = 0; i < parts->keySet()->size(); i++) {
+	for (int i = 0; i < parts->size(); i++) {
 		CommitPart *tp = parts->get(i);
-		dataSize += tp->getDataSize();
+		if (tp!=NULL)
+			dataSize += tp->getDataSize();
 	}
 
 	Array<char> *combinedData = new Array<char>(dataSize);
 	int currentPosition = 0;
 
 	// Stitch all the data sections together
-	for (int i = 0; i < parts->keySet()->size(); i++) {
+	for (int i = 0; i < parts->size(); i++) {
 		CommitPart *tp = parts->get(i);
-		System_arraycopy(tp->getData(), 0, combinedData, currentPosition, tp->getDataSize());
-		currentPosition += tp->getDataSize();
+		if (tp!=NULL) {
+			System_arraycopy(tp->getData(), 0, combinedData, currentPosition, tp->getDataSize());
+			currentPosition += tp->getDataSize();
+		}
 	}
 
 	// Decoder Object
@@ -186,14 +195,16 @@ void Commit::decodeCommitData() {
 	}
 }
 
-Array<char> *convertDataToBytes() {
-
+Array<char> *Commit::convertDataToBytes() {
 	// Calculate the size of the data
 	int sizeOfData = sizeof(int32_t);	// Number of Update KV's
-	for (KeyValue *kv : keyValueUpdateSet) {
+	SetIterator<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> * kvit = keyValueUpdateSet->iterator();
+	while(kvit->hasNext()) {
+		KeyValue * kv = kvit->next();
 		sizeOfData += kv->getSize();
 	}
-
+	delete kvit;
+	
 	// Data handlers and storage
 	Array<char> *dataArray = new Array<char>(sizeOfData);
 	ByteBuffer *bbEncode = ByteBuffer_wrap(dataArray);
@@ -202,18 +213,25 @@ Array<char> *convertDataToBytes() {
 	bbEncode->putInt(keyValueUpdateSet->size());
 
 	// Encode all the updates
-	for (KeyValue *kv : keyValueUpdateSet) {
+	kvit = keyValueUpdateSet->iterator();
+	while(kvit->hasNext()) {
+		KeyValue * kv = kvit->next();
 		kv->encode(bbEncode);
 	}
-
+	delete kvit;
+	
 	return bbEncode->array();
 }
 
-void Commit::setKVsMap(Hashtable<IoTString *, KeyValue *> *newKVs) {
+void Commit::setKVsMap(Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *newKVs) {
 	keyValueUpdateSet->clear();
-	keyValueUpdateSet->addAll(newKVs->values());
+	keyValueUpdateSet->addAll(newKVs);
 	liveKeys->clear();
-	liveKeys->addAll(newKVs->keySet());
+	SetIterator<KeyValue*, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = newKVs->iterator();
+	while(kvit->hasNext()) {
+		liveKeys->add(kvit->next()->getKey());
+	}
+	delete kvit;
 }
 
 Commit *Commit_merge(Commit *newer, Commit *older, int64_t newSequenceNumber) {
@@ -222,14 +240,20 @@ Commit *Commit_merge(Commit *newer, Commit *older, int64_t newSequenceNumber) {
 	} else if (newer == NULL) {
 		return older;
 	}
-	Hashtable<IoTString *, KeyValue *> *kvSet = new Hashtable<IoTString *, KeyValue *>();
-	for (KeyValue *kv : older->getKeyValueUpdateSet()) {
-		kvSet->put(kv->getKey(), kv);
+	Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvSet = new Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue>();
+	SetIterator<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = older->getKeyValueUpdateSet()->iterator();
+	while(kvit->hasNext()) {
+		KeyValue* kv=kvit->next();
+		kvSet->add(kv);
 	}
-	for (KeyValue *kv : newer->getKeyValueUpdateSet()) {
-		kvSet->put(kv->getKey(), kv);
+	delete kvit;
+	kvit = newer->getKeyValueUpdateSet()->iterator();
+	while(kvit->hasNext()) {
+		KeyValue* kv=kvit->next();
+		kvSet->add(kv);
 	}
-
+	delete kvit;
+	
 	int64_t transactionSequenceNumber = newer->getTransactionSequenceNumber();
 	if (transactionSequenceNumber == -1) {
 		transactionSequenceNumber = older->getTransactionSequenceNumber();
@@ -238,5 +262,6 @@ Commit *Commit_merge(Commit *newer, Commit *older, int64_t newSequenceNumber) {
 	Commit *newCommit = new Commit(newSequenceNumber, newer->getMachineId(), transactionSequenceNumber);
 	newCommit->setKVsMap(kvSet);
 
+	delete kvSet;
 	return newCommit;
 }
