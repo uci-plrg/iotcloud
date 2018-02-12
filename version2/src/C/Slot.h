@@ -52,6 +52,7 @@ public:
 	bool isLive() { return livecount > 0; }
 	Array<char> *getSlotCryptIV();
 	friend Slot *Slot_decode(Table *table, Array<char> *array, Mac *mac);
+	char getType();
 };
 
 Slot *Slot_decode(Table *table, Array<char> *array, Mac *mac);

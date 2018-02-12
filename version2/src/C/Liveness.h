@@ -2,6 +2,10 @@
 #define LIVENESS_H
 
 class Liveness {
+	/**
+	 * Returns a char encoding the type of the entry object.
+	 */
+	virtual char getType() = 0;
 };
 
 #endif

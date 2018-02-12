@@ -8,7 +8,7 @@
  * @version 1.0
  */
 
-class KeyValue { /*extends Entry */
+class KeyValue {/*extends Entry */
 private:
 	IoTString *key;
 	IoTString *value;
@@ -30,4 +30,4 @@ public:
 KeyValue *KeyValue_decode(ByteBuffer *bb);
 unsigned int hashKeyValue(KeyValue *kv);
 bool equalsKeyValue(KeyValue *a, KeyValue *b);
-#endif 
+#endif

@@ -101,10 +101,10 @@ void CloudComm::initCrypt() {
  */
 URL *CloudComm::buildRequest(bool isput, int64_t sequencenumber, int64_t maxentries) {
 	const char *reqstring = isput ? "req=putslot" : "req=getslot";
-	char * buffer = (char *) malloc(baseurl->length() + 200);
+	char *buffer = (char *) malloc(baseurl->length() + 200);
 	memcpy(buffer, baseurl->internalBytes(), baseurl->length());
 	int offset = baseurl->length();
-  offset+=sprintf(&buffer[offset], "?%s&seq=%" PRId64, reqstring, sequencenumber);
+	offset += sprintf(&buffer[offset], "?%s&seq=%" PRId64, reqstring, sequencenumber);
 	if (maxentries != 0)
 		sprintf(&buffer[offset], "&max=%" PRId64, maxentries);
 	IoTString *urlstr = new IoTString(buffer);
@@ -117,23 +117,23 @@ void CloudComm::setSalt() {
 		// Salt already sent to server so don't set it again
 		return;
 	}
-	
+
 	try {
 		Array<char> *saltTmp = new Array<char>(CloudComm_SALT_SIZE);
 		random->nextBytes(saltTmp);
 
-		char * buffer = (char *) malloc(baseurl->length() + 100);
+		char *buffer = (char *) malloc(baseurl->length() + 100);
 		memcpy(buffer, baseurl->internalBytes(), baseurl->length());
 		int offset = baseurl->length();
-		offset+=sprintf(&buffer[offset], "?req=setsalt");
+		offset += sprintf(&buffer[offset], "?req=setsalt");
 		IoTString *urlstr = new IoTString(buffer);
 		free(buffer);
-		
+
 		URL *url = new URL(urlstr);
 		timer->startTime();
 		URLConnection *con = url->openConnection();
 		HttpURLConnection *http = (HttpURLConnection *) con;
-		
+
 		http->setRequestMethod("POST");
 		http->setFixedLengthStreamingMode(saltTmp->length());
 		http->setDoOutput(true);
@@ -163,10 +163,10 @@ bool CloudComm::getSalt() {
 	HttpURLConnection *http = NULL;
 
 	try {
-		char * buffer = (char *) malloc(baseurl->length() + 100);
+		char *buffer = (char *) malloc(baseurl->length() + 100);
 		memcpy(buffer, baseurl->internalBytes(), baseurl->length());
 		int offset = baseurl->length();
-		offset+=sprintf(&buffer[offset], "?req=getsalt");
+		offset += sprintf(&buffer[offset], "?req=getsalt");
 		IoTString *urlstr = new IoTString(buffer);
 		free(buffer);
 

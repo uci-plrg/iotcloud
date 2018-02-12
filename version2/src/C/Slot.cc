@@ -97,6 +97,10 @@ Slot *Slot_decode(Table *table, Array<char> *array, Mac *mac) {
 	return slot;
 }
 
+char Slot::getType() {
+	return TypeSlot;
+}
+
 Array<char> *Slot::encode(Mac *mac) {
 	Array<char> *array = new Array<char>(SLOT_SIZE);
 	ByteBuffer *bb = ByteBuffer_wrap(array);

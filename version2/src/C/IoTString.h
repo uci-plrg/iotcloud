@@ -9,10 +9,10 @@
  * @version 1.0
  */
 
-inline int hashCharArray(Array<char> * array) {
+inline int hashCharArray(Array<char> *array) {
 	uint len = array->length();
-	int hash=0;
-	for(uint i=0; i <len; i++) {
+	int hash = 0;
+	for (uint i = 0; i < len; i++) {
 		hash = 31 * hash + array->get(i);
 	}
 	return hash;
@@ -29,8 +29,8 @@ private:
 	 */
 
 public:
- IoTString(Array<char> *_array) :
-	array(new Array<char>(_array)),
+	IoTString(Array<char> *_array) :
+		array(new Array<char>(_array)),
 		hashvalue(hashCharArray(array)) {
 	}
 
@@ -38,11 +38,11 @@ public:
 		int32_t len = strlen(_array);
 		array = new Array<char>(len);
 		strcpy(array->internalArray(), _array);
-		hashvalue=hashCharArray(array);
+		hashvalue = hashCharArray(array);
 	}
 
- IoTString(IoTString *string) :
-	array(new Array<char>(string->array)),
+	IoTString(IoTString *string) :
+		array(new Array<char>(string->array)),
 		hashvalue(hashCharArray(array)) {
 	}
 

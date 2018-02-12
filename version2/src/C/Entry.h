@@ -17,13 +17,14 @@
 #define TypeLastMessage 5
 #define TypeRejectedMessage 6
 #define TypeTableStatus 7
+#define TypeSlot 8
 
 class Entry : public Liveness {
 	/* Records whether the information is still live or has been
 	   superceded by a newer update.  */
 private:
 	bool islive;
- protected:
+protected:
 	Slot *parentslot;
 
 public:
@@ -50,12 +51,6 @@ public:
 	 * array.
 	 */
 	virtual int getSize() = 0;
-
-
-	/**
-	 * Returns a char encoding the type of the entry object.
-	 */
-	virtual char getType() = 0;
 
 
 	/**

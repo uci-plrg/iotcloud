@@ -2,7 +2,7 @@
 #define URL_H
 #include "common.h"
 class URL {
- public:
+public:
 	URL(IoTString *string);
 };
 #endif
