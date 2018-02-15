@@ -13,6 +13,11 @@ public:
 		b(_b) {
 	}
 
+ Pair(Pair<A, B> * p) :
+		a(p->a),
+			b(p->b) {
+		}
+		
 	A getFirst() {
 		return a;
 	}

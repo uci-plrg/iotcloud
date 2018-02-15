@@ -30,6 +30,18 @@ public:
 		fldsize--;
 	}
 
+	void remove(type t) {
+		for (uint i=0; i<fldsize; i++) {
+			if (array[i] == t) {
+				for (i++; i<fldsize; i++) {
+					array[i - 1] = array[i];
+				}
+				fldsize--;
+				break;
+			}
+		}
+	}
+	
 	type last() const {
 		return array[fldsize - 1];
 	}

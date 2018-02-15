@@ -10,8 +10,12 @@ public:
 	Exception(const char *msg) {}
 };
 
+#define ServerException_TypeInputTimeout 1
+
 class ServerException {
 public:
-	ServerException(const char *msg) {}
+ ServerException(const char *msg, char _type) : type(_type) {}
+	char getType();
+	char type;
 };
 #endif
