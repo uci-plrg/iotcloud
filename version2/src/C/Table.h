@@ -71,7 +71,7 @@ private:
 	Hashtable<int64_t, int64_t> *lastArbitratedTransactionNumberByArbitratorTable;	// Last transaction sequence number that an arbitrator arbitrated on
 	Hashtable<int64_t, Transaction *> *liveTransactionBySequenceNumberTable;	// live transaction grouped by the sequence number
 	Hashtable<Pair<int64_t, int64_t> *, Transaction *, uintptr_t, 0, pairHashFunction, pairEquals> *liveTransactionByTransactionIdTable;	// live transaction grouped by the transaction ID
-	Hashtable<int64_t, Hashtable<int64_t, Commit *> > *liveCommitsTable;
+	Hashtable<int64_t, Hashtable<int64_t, Commit *> *> *liveCommitsTable;
 	Hashtable<IoTString *, Commit *> *liveCommitsByKeyTable;
 	Hashtable<int64_t, int64_t> *lastCommitSeenSequenceNumberByArbitratorTable;
 	Vector<int64_t> *rejectedSlotVector;	// Vector of rejected slots that have yet to be sent to the server

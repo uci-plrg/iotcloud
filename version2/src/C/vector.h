@@ -42,6 +42,13 @@ public:
 		}
 	}
 	
+	void removeIndex(uint i) {
+		for (i++; i<fldsize; i++) {
+			array[i - 1] = array[i];
+		}
+		fldsize--;
+	}
+	
 	type last() const {
 		return array[fldsize - 1];
 	}
@@ -71,6 +78,14 @@ public:
 			capacity = newcap;
 		}
 		array[fldsize++] = item;
+	}
+
+	type lastElement() {
+		return get(size()-1);
+	}
+
+	type firstElement() {
+		return get(0);
 	}
 
 	type get(uint index) const {
