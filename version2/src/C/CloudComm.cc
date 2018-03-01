@@ -5,6 +5,9 @@
 #include "Error.h"
 #include "URL.h"
 #include "Mac.h"
+#include "Table.h"
+#include "Crypto.h"
+#include "ByteBuffer.h"
 
 /**
  * Empty Constructor needed for child class.
@@ -24,6 +27,12 @@ CloudComm::CloudComm() :
 {
 }
 
+void * threadWrapper(void * cloud) {
+	CloudComm *c = (CloudComm *) cloud;
+	c->localServerWorkerFunction();
+	return NULL;
+}
+
 /**
  * Constructor for actual use. Takes in the url and password.
  */
@@ -40,26 +49,20 @@ CloudComm::CloudComm(Table *_table,  IoTString *_baseurl, IoTString *_password, 
 	doEnd(false),
 	timer(TimingSingleton_getInstance()) {
 	if (listeningPort > 0) {
-		localServerThread = new Thread(new Runnable() {
-			void run() {
-				localServerWorkerFunction();
-			}
-		});
-		localServerThread->start();
+		pthread_create(&localServerThread, NULL, threadWrapper, this);
 	}
 }
 
 /**
  * Generates Key from password.
  */
-SecretKeySpec *CloudComm::initKey() {
+AESKey *CloudComm::initKey() {
 	try {
-		PBEKeySpec *keyspec = new PBEKeySpec(password->internalBytes(),
-																				 salt,
-																				 65536,
-																				 128);
-		SecretKey *tmpkey = SecretKeyFactory_getInstance("PBKDF2WithHmacSHA256")->generateSecret(keyspec);
-		return new SecretKeySpec(tmpkey->getEncoded(), "AES");
+		AESKey * key = new AESKey(password->internalBytes(),
+															salt,
+															65536,
+															128);
+		return key;
 	} catch (Exception *e) {
 		throw new Error("Failed generating key.");
 	}
@@ -99,7 +102,7 @@ void CloudComm::initCrypt() {
 /*
  * Builds the URL for the given request.
  */
-URL *CloudComm::buildRequest(bool isput, int64_t sequencenumber, int64_t maxentries) {
+IoTString *CloudComm::buildRequest(bool isput, int64_t sequencenumber, int64_t maxentries) {
 	const char *reqstring = isput ? "req=putslot" : "req=getslot";
 	char *buffer = (char *) malloc(baseurl->length() + 200);
 	memcpy(buffer, baseurl->internalBytes(), baseurl->length());
@@ -108,8 +111,25 @@ URL *CloudComm::buildRequest(bool isput, int64_t sequencenumber, int64_t maxentr
 	if (maxentries != 0)
 		sprintf(&buffer[offset], "&max=%" PRId64, maxentries);
 	IoTString *urlstr = new IoTString(buffer);
-	free(buffer);
-	return new URL(urlstr);
+	return urlstr;
+}
+
+int openURL(IoTString *url, bool isPost) {
+	return 0;
+}
+
+void writeURLData(int fd, Array<char> *data) {
+}
+
+void readURLData(int fd, Array<char> * output) {
+}
+
+int readURLInt(int fd) {
+	return 0;
+}
+
+int getResponseCode(int fd) {
+	return 0;
 }
 
 void CloudComm::setSalt() {
@@ -118,6 +138,7 @@ void CloudComm::setSalt() {
 		return;
 	}
 
+	int fd = -1;
 	try {
 		Array<char> *saltTmp = new Array<char>(CloudComm_SALT_SIZE);
 		random->nextBytes(saltTmp);
@@ -129,22 +150,11 @@ void CloudComm::setSalt() {
 		IoTString *urlstr = new IoTString(buffer);
 		free(buffer);
 
-		URL *url = new URL(urlstr);
 		timer->startTime();
-		URLConnection *con = url->openConnection();
-		HttpURLConnection *http = (HttpURLConnection *) con;
+		fd = openURL(urlstr, true);
+		writeURLData(fd, saltTmp);
 
-		http->setRequestMethod("POST");
-		http->setFixedLengthStreamingMode(saltTmp->length());
-		http->setDoOutput(true);
-		http->setConnectTimeout(CloudComm_TIMEOUT_MILLIS);
-		http->connect();
-
-		OutputStream *os = http->getOutputStream();
-		os->write(saltTmp);
-		os->flush();
-
-		int responsecode = http->getResponseCode();
+		int responsecode = getResponseCode(fd);
 		if (responsecode != HttpURLConnection_HTTP_OK) {
 			throw new Error("Invalid response");
 		}
@@ -158,30 +168,22 @@ void CloudComm::setSalt() {
 }
 
 bool CloudComm::getSalt() {
-	URL *url = NULL;
-	URLConnection *con = NULL;
-	HttpURLConnection *http = NULL;
-
+	int fd = -1;
+	IoTString *urlstr = NULL;
+	
 	try {
 		char *buffer = (char *) malloc(baseurl->length() + 100);
 		memcpy(buffer, baseurl->internalBytes(), baseurl->length());
 		int offset = baseurl->length();
 		offset += sprintf(&buffer[offset], "?req=getsalt");
-		IoTString *urlstr = new IoTString(buffer);
+		urlstr = new IoTString(buffer);
 		free(buffer);
-
-		url = new URL(urlstr);
 	} catch (Exception *e) {
 		throw new Error("getSlot failed");
 	}
 	try {
 		timer->startTime();
-		con = url->openConnection();
-		http = (HttpURLConnection *) con;
-		http->setRequestMethod("POST");
-		http->setConnectTimeout(CloudComm_TIMEOUT_MILLIS);
-		http->setReadTimeout(CloudComm_TIMEOUT_MILLIS);
-		http->connect();
+		fd = openURL(urlstr, true);
 		timer->endTime();
 	} catch (SocketTimeoutException *e) {
 		timer->endTime();
@@ -192,16 +194,14 @@ bool CloudComm::getSalt() {
 
 	try {
 		timer->startTime();
-		int responsecode = http->getResponseCode();
+		int responsecode = getResponseCode(fd);
 		if (responsecode != HttpURLConnection_HTTP_OK) {
 			throw new Error("Invalid response");
 		}
-		InputStream *is = http->getInputStream();
 		if (is->available() > 0) {
-			DataInputStream *dis = new DataInputStream(is);
-			int salt_length = dis->readInt();
+			int salt_length = readURLInt(fd);
 			Array<char> *tmp = new Array<char>(salt_length);
-			dis->readFully(tmp);
+			readURLData(fd, tmp);
 			salt = tmp;
 			timer->endTime();
 			return true;
@@ -246,7 +246,7 @@ Array<char> *CloudComm::stripIVAndDecryptSlot(Array<char> *rawData) {
 		Array<char> *ivBytes = new Array<char>(CloudComm_IV_SIZE);
 		Array<char> *encryptedBytes = new Array<char>(rawData->length() - CloudComm_IV_SIZE);
 		System_arraycopy(rawData, 0, ivBytes, 0, CloudComm_IV_SIZE);
-		System_arraycopy(rawData, CloudComm_IV_SIZE, encryptedBytes, 0, encryptedBytes->length);
+		System_arraycopy(rawData, CloudComm_IV_SIZE, encryptedBytes, 0, encryptedBytes->length());
 		IvParameterSpec *ivSpec = new IvParameterSpec(ivBytes);
 		Cipher *cipher = Cipher_getInstance("AES/CTR/NoPadding");
 		cipher->init(Cipher_DECRYPT_MODE, key, ivSpec);
@@ -262,6 +262,7 @@ Array<char> *CloudComm::stripIVAndDecryptSlot(Array<char> *rawData) {
  * numbers.
  */
 Array<Slot *> *CloudComm::putSlot(Slot *slot, int max) {
+	int fd = -1;
 	try {
 		if (salt == NULL) {
 			if (!getSalt()) {
@@ -273,19 +274,10 @@ Array<Slot *> *CloudComm::putSlot(Slot *slot, int max) {
 		int64_t sequencenumber = slot->getSequenceNumber();
 		Array<char> *slotBytes = slot->encode(mac);
 		Array<char> *chars = encryptSlotAndPrependIV(slotBytes, slot->getSlotCryptIV());
-		URL *url = buildRequest(true, sequencenumber, max);
+		IoTString *url = buildRequest(true, sequencenumber, max);
 		timer->startTime();
-		URLConnection *con = url->openConnection();
-		HttpURLConnection *http = (HttpURLConnection *) con;
-		http->setRequestMethod("POST");
-		http->setFixedLengthStreamingMode(chars->length);
-		http->setDoOutput(true);
-		http->setConnectTimeout(CloudComm_TIMEOUT_MILLIS);
-		http->setReadTimeout(CloudComm_TIMEOUT_MILLIS);
-		http->connect();
-		OutputStream *os = http->getOutputStream();
-		os->write(chars);
-		os->flush();
+		fd = openURL(url, true);
+		writeURLData(fd, chars);
 		timer->endTime();
 	} catch (ServerException *e) {
 		timer->endTime();
@@ -299,15 +291,13 @@ Array<Slot *> *CloudComm::putSlot(Slot *slot, int max) {
 
 	try {
 		timer->startTime();
-		InputStream *is = http->getInputStream();
-		DataInputStream *dis = new DataInputStream(is);
 		Array<char> *resptype = new Array<char>(7);
-		dis->readFully(resptype);
+		readURLData(fd, resptype);
 		timer->endTime();
 
-		if (Arrays->equals(resptype, "getslot"->getBytes())) {
-			return processSlots(dis);
-		} else if (Arrays->equals(resptype, "putslot"->getBytes())) {
+		if (resptype->equals("getslot"->getBytes())) {
+			return processSlots(fd);
+		} else if (resptype->equals("putslot"->getBytes())) {
 			return NULL;
 		} else
 			throw new Error("Bad response to putslot");
@@ -332,7 +322,7 @@ Array<Slot *> *CloudComm::getSlots(int64_t sequencenumber) {
 			initCrypt();
 		}
 
-		URL *url = buildRequest(false, sequencenumber, 0);
+		IoTString *url = buildRequest(false, sequencenumber, 0);
 		timer->startTime();
 		URLConnection *con = url->openConnection();
 		HttpURLConnection *http = (HttpURLConnection *) con;
@@ -354,10 +344,8 @@ Array<Slot *> *CloudComm::getSlots(int64_t sequencenumber) {
 
 	try {
 		timer->startTime();
-		InputStream *is = http->getInputStream();
-		DataInputStream *dis = new DataInputStream(is);
 		Array<char> *resptype = new Array<char>(7);
-		dis->readFully(resptype);
+		readURLData(fd, resptype);
 		timer->endTime();
 		if (!resptype->equals("getslot"->getBytes()))
 			throw new Error("Bad Response: " + new String(resptype));
@@ -375,29 +363,28 @@ Array<Slot *> *CloudComm::getSlots(int64_t sequencenumber) {
  * Method that actually handles building Slot objects from the
  * server response.  Shared by both putSlot and getSlots.
  */
-Array<Slot *> *CloudComm::processSlots(DataInputStream *dis) {
-	int numberofslots = dis->readInt();
+Array<Slot *> *CloudComm::processSlots(int fd) {
+	int numberofslots = readURLInt(fd);
 	Array<int> *sizesofslots = new Array<int>(numberofslots);
 	Array<Slot *> *slots = new Array<Slot *>(numberofslots);
 
 	for (int i = 0; i < numberofslots; i++)
-		sizesofslots->set(i, dis->readInt());
+		sizesofslots->set(i, readURLInt(fd));
 	for (int i = 0; i < numberofslots; i++) {
 		Array<char> *rawData = new Array<char>(sizesofslots->get(i));
-		dis->readFully(rawData);
+		readURLData(rawData);
 		Array<char> *data = stripIVAndDecryptSlot(rawData);
 		slots->set(i, Slot_decode(table, data, mac));
 	}
-	dis->close();
 	return slots;
 }
 
-Array<char> *sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, String host, int port) {
+Array<char> *CloudComm::sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, String host, int port) {
 	if (salt == NULL)
 		return NULL;
 	try {
 		printf("Passing Locally\n");
-		mac->update(sendData);
+		mac->update(sendData, 0, sendData->length());
 		Array<char> *genmac = mac->doFinal();
 		Array<char> *totalData = new Array<char>(sendData->length() + genmac->length());
 		System_arraycopy(sendData, 0, totalData, 0, sendData->length());
@@ -415,8 +402,8 @@ Array<char> *sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, S
 
 		timer->startTime();
 		// Send data to output (length of data, the data)
-		output->writeInt(encryptedData->length);
-		output->write(encryptedData, 0, encryptedData->length);
+		output->writeInt(encryptedData->length());
+		output->write(encryptedData, 0, encryptedData->length());
 		output->flush();
 
 		int lengthOfReturnData = input->readInt();
@@ -427,16 +414,16 @@ Array<char> *sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, S
 
 		// We are done with this socket
 		socket->close();
-		mac->update(returnData, 0, returnData->length - HMAC_SIZE);
+		mac->update(returnData, 0, returnData->length() - CloudComm_HMAC_SIZE);
 		Array<char> *realmac = mac->doFinal();
-		Array<char> *recmac = new Array<char>(HMAC_SIZE);
-		System_arraycopy(returnData, returnData->length - realmac->length, recmac, 0, realmac->length);
+		Array<char> *recmac = new Array<char>(CloudComm_HMAC_SIZE);
+		System_arraycopy(returnData, returnData->length() - realmac->length(), recmac, 0, realmac->length());
 
 		if (!recmac->equals(realmac))
 			throw new Error("Local Error: Invalid HMAC!  Potential Attack!");
 
 		Array<char> *returnData2 = new Array<char>(lengthOfReturnData - recmac->length());
-		System_arraycopy(returnData, 0, returnData2, 0, returnData2->length);
+		System_arraycopy(returnData, 0, returnData2, 0, returnData2->length());
 
 		return returnData2;
 	} catch (Exception *e) {
@@ -473,9 +460,9 @@ void CloudComm::localServerWorkerFunction() {
 
 			// Decrypt the data
 			readData = stripIVAndDecryptSlot(readData);
-			mac->update(readData, 0, readData->length - HMAC_SIZE);
+			mac->update(readData, 0, readData->length() - CloudComm_HMAC_SIZE);
 			Array<char> *genmac = mac->doFinal();
-			Array<char> *recmac = new Array<char>(HMAC_SIZE);
+			Array<char> *recmac = new Array<char>(CloudComm_HMAC_SIZE);
 			System_arraycopy(readData, readData->length() - recmac->length(), recmac, 0, recmac->length());
 
 			if (!recmac->equals(genmac))
@@ -486,7 +473,7 @@ void CloudComm::localServerWorkerFunction() {
 
 			// Process the data
 			Array<char> *sendData = table->acceptDataFromLocal(returnData);
-			mac->update(sendData);
+			mac->update(sendData, 0, sendData->length());
 			Array<char> *realmac = mac->doFinal();
 			Array<char> *totalData = new Array<char>(sendData->length() + realmac->length());
 			System_arraycopy(sendData, 0, totalData, 0, sendData->length());
@@ -521,10 +508,7 @@ void CloudComm::close() {
 	doEnd = true;
 
 	if (localServerThread != NULL) {
-		try {
-			localServerThread->join();
-		} catch (Exception *e) {
+		if (pthread_join(localServerThread, NULL) != 0)
 			throw new Error("Local Server thread join issue...");
-		}
 	}
 }

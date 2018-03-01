@@ -48,14 +48,10 @@ class Exception;
 class ServerException;
 
 //Code to write
-class SecretKeySpec;
-class PBEKeySpec;
-class SecretKey;
+class AESKey;
 class Mac;
 class SecureRandom;
 class Thread;
-class DataInputStream;
-class URL;
 class Random;
 class Key;
 #endif

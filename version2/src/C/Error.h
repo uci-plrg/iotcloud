@@ -11,6 +11,7 @@ public:
 };
 
 #define ServerException_TypeInputTimeout 1
+#define ServerException_TypeConnectTimeout 2
 
 class ServerException {
 public:
