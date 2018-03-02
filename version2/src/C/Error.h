@@ -5,6 +5,11 @@ public:
 	Error(const char *msg) {}
 };
 
+class SocketTimeoutException {
+ public:
+ private:
+};
+
 class Exception {
 public:
 	Exception(const char *msg) {}
@@ -12,6 +17,7 @@ public:
 
 #define ServerException_TypeInputTimeout 1
 #define ServerException_TypeConnectTimeout 2
+#define ServerException_TypeSalt 3
 
 class ServerException {
 public:

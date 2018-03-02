@@ -19,7 +19,7 @@ public:
 	{
 	}
 
-	Array(type *_array, uint _size) :
+	Array(const type *_array, uint _size) :
 		array((type *) ourmalloc(sizeof(type) * _size)),
 		size(_size) {
 		memcpy(array, _array, _size * sizeof(type));

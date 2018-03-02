@@ -246,7 +246,7 @@ int64_t Table::getArbitrator(IoTString *key) {
 }
 
 void Table::close() {
-	cloud->close();
+	cloud->closeCloud();
 }
 
 IoTString *Table::getCommitted(IoTString *key)  {

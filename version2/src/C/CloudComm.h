@@ -32,7 +32,9 @@ private:
 	pthread_t localServerThread;
 	bool doEnd;
 	TimingSingleton *timer;
-
+	Array<char> *getslot;
+	Array<char> *putslot;
+	
 	/**
 	 * Generates Key from password.
 	 */
@@ -91,7 +93,7 @@ public:
 	 */
 
 	Array<char> *sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, IoTString *host, int port);
-	void close();
+	void closeCloud();
 	void localServerWorkerFunction();
 };
 #endif
