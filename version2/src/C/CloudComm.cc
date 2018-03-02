@@ -32,7 +32,7 @@ CloudComm::CloudComm() :
 {
 }
 
-void * threadWrapper(void * cloud) {
+void *threadWrapper(void *cloud) {
 	CloudComm *c = (CloudComm *) cloud;
 	c->localServerWorkerFunction();
 	return NULL;
@@ -63,10 +63,10 @@ CloudComm::CloudComm(Table *_table,  IoTString *_baseurl, IoTString *_password, 
  */
 AESKey *CloudComm::initKey() {
 	try {
-		AESKey * key = new AESKey(password->internalBytes(),
-															salt,
-															65536,
-															128);
+		AESKey *key = new AESKey(password->internalBytes(),
+														 salt,
+														 65536,
+														 128);
 		return key;
 	} catch (Exception *e) {
 		throw new Error("Failed generating key.");
@@ -146,7 +146,7 @@ void readSocketData(int fd, Array<char> *data) {}
 void writeURLData(int fd, Array<char> *data) {
 }
 
-void readURLData(int fd, Array<char> * output) {
+void readURLData(int fd, Array<char> *output) {
 }
 
 int readURLInt(int fd) {
@@ -195,7 +195,7 @@ void CloudComm::setSalt() {
 bool CloudComm::getSalt() {
 	int fd = -1;
 	IoTString *urlstr = NULL;
-	
+
 	try {
 		char *buffer = (char *) malloc(baseurl->length() + 100);
 		memcpy(buffer, baseurl->internalBytes(), baseurl->length());
@@ -245,11 +245,11 @@ Array<char> *CloudComm::createIV(int64_t machineId, int64_t localSequenceNumber)
 	return buffer->array();
 }
 
-Array<char> *AESEncrypt(Array<char> * ivBytes, AESKey * key, Array<char> * data) {
+Array<char> *AESEncrypt(Array<char> *ivBytes, AESKey *key, Array<char> *data) {
 	return NULL;
 }
 
-Array<char> *AESDecrypt(Array<char> * ivBytes, AESKey * key, Array<char> * data) {
+Array<char> *AESDecrypt(Array<char> *ivBytes, AESKey *key, Array<char> *data) {
 	return NULL;
 }
 
@@ -397,7 +397,7 @@ Array<Slot *> *CloudComm::processSlots(int fd) {
 	return slots;
 }
 
-Array<char> *CloudComm::sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, IoTString * host, int port) {
+Array<char> *CloudComm::sendLocalData(Array<char> *sendData, int64_t localSequenceNumber, IoTString *host, int port) {
 	if (salt == NULL)
 		return NULL;
 	try {

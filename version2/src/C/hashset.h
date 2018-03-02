@@ -146,8 +146,8 @@ public:
 		return size() == 0;
 	}
 
-SetIterator<_Key, _Key, _KeyInt, _Shift, hash_function, equals> *iterator() {
-	return new SetIterator<_Key, _Key, _KeyInt, _Shift, hash_function, equals>(table->list, table);
+	SetIterator<_Key, _Key, _KeyInt, _Shift, hash_function, equals> *iterator() {
+		return new SetIterator<_Key, _Key, _KeyInt, _Shift, hash_function, equals>(table->list, table);
 	}
 
 	/** Override: new operator */
@@ -174,7 +174,7 @@ private:
 };
 
 template<typename _Key, typename _Val, typename _KeyInt, int _Shift, unsigned int (*hash_function)(_Key), bool (*equals)(_Key, _Key)>
-	SetIterator<_Key, _Val ,_KeyInt, _Shift, hash_function, equals> *getKeyIterator(Hashtable<_Key,_Val,_KeyInt,_Shift,hash_function,equals> *table) {
+SetIterator<_Key, _Val,_KeyInt, _Shift, hash_function, equals> *getKeyIterator(Hashtable<_Key,_Val,_KeyInt,_Shift,hash_function,equals> *table) {
 	return new SetIterator<_Key, _Val, _KeyInt, _Shift, hash_function, equals>(table->list, table);
 }
 #endif

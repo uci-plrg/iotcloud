@@ -31,9 +31,9 @@ public:
 	}
 
 	void remove(type t) {
-		for (uint i=0; i<fldsize; i++) {
+		for (uint i = 0; i < fldsize; i++) {
 			if (array[i] == t) {
-				for (i++; i<fldsize; i++) {
+				for (i++; i < fldsize; i++) {
 					array[i - 1] = array[i];
 				}
 				fldsize--;
@@ -41,14 +41,14 @@ public:
 			}
 		}
 	}
-	
+
 	void removeIndex(uint i) {
-		for (i++; i<fldsize; i++) {
+		for (i++; i < fldsize; i++) {
 			array[i - 1] = array[i];
 		}
 		fldsize--;
 	}
-	
+
 	type last() const {
 		return array[fldsize - 1];
 	}
@@ -81,7 +81,7 @@ public:
 	}
 
 	type lastElement() {
-		return get(size()-1);
+		return get(size() - 1);
 	}
 
 	type firstElement() {

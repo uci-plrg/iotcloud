@@ -13,11 +13,11 @@ public:
 		b(_b) {
 	}
 
- Pair(Pair<A, B> * p) :
+	Pair(Pair<A, B> *p) :
 		a(p->a),
-			b(p->b) {
-		}
-		
+		b(p->b) {
+	}
+
 	A getFirst() {
 		return a;
 	}
@@ -28,7 +28,7 @@ public:
 };
 
 template<typename A, typename B>
-inline unsigned int pairHashFunction(Pair<A, B> * p) {
+inline unsigned int pairHashFunction(Pair<A, B> *p) {
 	return (p->getFirst() << 1) ^ p->getSecond();
 }
 

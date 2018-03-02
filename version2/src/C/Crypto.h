@@ -3,10 +3,10 @@
 #include "common.h"
 
 class AESKey {
- public:
-	AESKey(Array<char> * password, Array<char> * salt, int iterationCount, int keyLength);
-	
- private:
+public:
+	AESKey(Array<char> *password, Array<char> *salt, int iterationCount, int keyLength);
+
+private:
 };
 
 #endif

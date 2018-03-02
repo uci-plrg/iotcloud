@@ -6,8 +6,8 @@ public:
 };
 
 class SocketTimeoutException {
- public:
- private:
+public:
+private:
 };
 
 class Exception {
@@ -21,7 +21,7 @@ public:
 
 class ServerException {
 public:
- ServerException(const char *msg, char _type) : type(_type) {}
+	ServerException(const char *msg, char _type) : type(_type) {}
 	char getType();
 	char type;
 };

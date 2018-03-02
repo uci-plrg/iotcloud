@@ -3,6 +3,6 @@
 class SecureRandom {
 public:
 	SecureRandom();
-	void nextBytes(Array<char> * array);
+	void nextBytes(Array<char> *array);
 };
 #endif

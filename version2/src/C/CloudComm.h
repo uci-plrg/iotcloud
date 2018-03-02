@@ -34,7 +34,7 @@ private:
 	TimingSingleton *timer;
 	Array<char> *getslot;
 	Array<char> *putslot;
-	
+
 	/**
 	 * Generates Key from password.
 	 */

@@ -2,7 +2,7 @@
 #define LIVENESS_H
 
 class Liveness {
- public:
+public:
 	/**
 	 * Returns a char encoding the type of the entry object.
 	 */

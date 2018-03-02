@@ -205,8 +205,8 @@ bool Transaction::isComplete() {
 	return fldisComplete;
 }
 
-Pair<int64_t, int64_t> * Transaction::getId() {
-	return & transactionId;
+Pair<int64_t, int64_t> *Transaction::getId() {
+	return &transactionId;
 }
 
 void Transaction::setDead() {
