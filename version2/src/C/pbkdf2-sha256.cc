@@ -31,6 +31,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "pbkdf2-sha256.h"
 
 typedef struct {
 	unsigned long total[2];	/*!< number of bytes processed  */
