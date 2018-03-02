@@ -10,8 +10,8 @@
  */
 
 SlotIndexer::SlotIndexer(Array<Slot *> *_updates, SlotBuffer *_buffer) :
-	buffer(_buffer),
 	updates(_updates),
+	buffer(_buffer),
 	firstslotseqnum(updates->get(0)->getSequenceNumber()) {
 }
 

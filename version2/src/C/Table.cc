@@ -1388,7 +1388,6 @@ void Table::doOptionalRescue(Slot *s, bool seenliveslot, int64_t seqn, bool resi
 	 * for SKIP_THRESHOLD consecutive entries*/
 	int skipcount = 0;
 	int64_t newestseqnum = buffer->getNewestSeqNum();
-search:
 	for (; seqn <= newestseqnum; seqn++) {
 		Slot *prevslot = buffer->getSlot(seqn);
 		//Push slot number forward
