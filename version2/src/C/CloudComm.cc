@@ -97,7 +97,7 @@ void CloudComm::initCrypt() {
 	try {
 		key = initKey();
 		password = NULL;// drop password
-		mac = Mac_getInstance("HmacSHA256");
+		mac = new Mac();
 		mac->init(key);
 	} catch (Exception *e) {
 		throw new Error("Failed To Initialize Ciphers");

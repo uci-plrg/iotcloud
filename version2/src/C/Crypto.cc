@@ -11,3 +11,7 @@ AESKey::AESKey(Array<char> *password, Array<char> *salt, int iterationCount, int
 AESKey::~AESKey() {
 	delete key;
 }
+
+Array<char> * AESKey::getKey() {
+	return key;
+}
