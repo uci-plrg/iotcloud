@@ -13,7 +13,6 @@ class TransactionStatus {
 private:
 	char status;
 	bool applicationReleased;
-	bool wasSentInChain;
 	int64_t transactionSequenceNumber;
 	int64_t arbitrator;
 
@@ -21,7 +20,6 @@ public:
 	TransactionStatus(char _status, int64_t _arbitrator) :
 		status(_status),
 		applicationReleased(false),
-		wasSentInChain(false),
 		transactionSequenceNumber(0),
 		arbitrator(_arbitrator) {
 	}
