@@ -22,7 +22,7 @@ private:
 	/* Helper Objects */
 	SlotBuffer *buffer;
 	CloudComm *cloud;
-	Random *random;
+	SecureRandom *random;
 	TableStatus *liveTableStatus;
 	PendingTransaction *pendingTransactionBuilder;	// Pending Transaction used in building a Pending Transaction
 	Transaction *lastPendingTransactionSpeculatedOn;	// Last transaction that was speculated on from the pending transaction

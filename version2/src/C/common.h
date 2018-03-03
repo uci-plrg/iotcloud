@@ -52,6 +52,5 @@ class AESKey;
 class Mac;
 class SecureRandom;
 class Thread;
-class Random;
 class Key;
 #endif

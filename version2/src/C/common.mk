@@ -5,7 +5,7 @@ CXX := g++
 
 UNAME := $(shell uname)
 
-LIB_NAME := cons_comp
+LIB_NAME := iotcloud
 LIB_SO := lib_$(LIB_NAME).so
 
 CPPFLAGS += -Wall -g -O0
