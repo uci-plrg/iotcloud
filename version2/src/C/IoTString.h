@@ -50,6 +50,8 @@ public:
 		delete array;
 	}
 
+	char get(uint i) {return array->get(i);}
+	
 	/**
 	 * Internal method to grab a reference to our char array.  Caller
 	 * must not modify it.
