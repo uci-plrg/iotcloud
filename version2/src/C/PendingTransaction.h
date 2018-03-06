@@ -32,7 +32,7 @@ public:
 	/**
 	 * Get the transaction arbitrator
 	 */
-	int64_t getArbitrator();
+	int64_t getArbitrator() {return arbitrator;}
 	/**
 	 * Get the key value update set
 	 */

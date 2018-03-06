@@ -156,6 +156,40 @@ Table::Table(CloudComm *_cloud, int64_t _localMachineId) :
 	init();
 }
 
+Table::~Table() {
+	delete cloud;
+	delete random;
+	delete buffer;
+	// init data structs
+	delete committedKeyValueTable;
+	delete speculatedKeyValueTable;
+	delete pendingTransactionSpeculatedKeyValueTable;
+	delete liveNewKeyTable;
+	delete lastMessageTable;
+	delete rejectedMessageWatchVectorTable;
+	delete arbitratorTable;
+	delete liveAbortTable;
+	delete newTransactionParts;
+	delete newCommitParts;
+	delete lastArbitratedTransactionNumberByArbitratorTable;
+	delete liveTransactionBySequenceNumberTable;
+	delete liveTransactionByTransactionIdTable;
+	delete liveCommitsTable;
+	delete liveCommitsByKeyTable;
+	delete lastCommitSeenSequenceNumberByArbitratorTable;
+	delete rejectedSlotVector;
+	delete pendingTransactionQueue;
+	delete pendingSendArbitrationEntriesToDelete;
+	delete transactionPartsSent;
+	delete outstandingTransactionStatus;
+	delete liveAbortsGeneratedByLocal;
+	delete offlineTransactionsCommittedAndAtServer;
+	delete localCommunicationTable;
+	delete lastTransactionSeenFromMachineFromServer;
+	delete pendingSendArbitrationRounds;
+	delete lastArbitrationDataLocalSequenceNumberSeenFromArbitrator;
+}
+
 /**
  * Init all the stuff needed for for table usage
  */
@@ -2130,7 +2164,7 @@ bool Table::updateCommittedTable() {
 			// have live values for their keys
 			Hashset<Commit *> *commitsToEdit = new Hashset<Commit *>();
 			{
-				SetIterator<KeyValue *, KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = commit->getKeyValueUpdateSet()->iterator();
+				SetIterator<KeyValue *, KeyValue *, uintptr_t, 0> *kvit = commit->getKeyValueUpdateSet()->iterator();
 				while (kvit->hasNext()) {
 					KeyValue *kv = kvit->next();
 					Commit *commit = liveCommitsByKeyTable->get(kv->getKey());
@@ -2150,7 +2184,7 @@ bool Table::updateCommittedTable() {
 
 					// Update which keys in the old commits are still live
 					{
-						SetIterator<KeyValue *, KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = commit->getKeyValueUpdateSet()->iterator();
+						SetIterator<KeyValue *, KeyValue *, uintptr_t, 0> *kvit = commit->getKeyValueUpdateSet()->iterator();
 						while (kvit->hasNext()) {
 							KeyValue *kv = kvit->next();
 							previousCommit->invalidateKey(kv->getKey());
@@ -2180,7 +2214,7 @@ bool Table::updateCommittedTable() {
 
 			// Update the committed table of keys and which commit is using which key
 			{
-				SetIterator<KeyValue *, KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = commit->getKeyValueUpdateSet()->iterator();
+				SetIterator<KeyValue *, KeyValue *, uintptr_t, 0> *kvit = commit->getKeyValueUpdateSet()->iterator();
 				while (kvit->hasNext()) {
 					KeyValue *kv = kvit->next();
 					committedKeyValueTable->put(kv->getKey(), kv);

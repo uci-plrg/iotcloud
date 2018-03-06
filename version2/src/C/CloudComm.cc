@@ -55,10 +55,18 @@ CloudComm::CloudComm(Table *_table,  IoTString *_baseurl, IoTString *_password, 
 	table(_table),
 	listeningPort(_listeningPort),
 	doEnd(false),
-	timer(TimingSingleton_getInstance()) {
+	timer(TimingSingleton_getInstance()),
+	getslot(new Array<char>("getslot", 7)),
+	putslot(new Array<char>("putslot", 7)) {
 	if (listeningPort > 0) {
 		pthread_create(&localServerThread, NULL, threadWrapper, this);
 	}
+}
+
+CloudComm::~CloudComm() {
+	delete random;
+	delete getslot;
+	delete putslot;
 }
 
 /**

@@ -10,14 +10,14 @@ private:
 	Hashset<int32_t> *missingParts;
 	bool fldisComplete;
 	bool hasLastPart;
-	Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *keyValueUpdateSet;
+	Hashset<KeyValue *, uintptr_t, 0> *keyValueUpdateSet;
 	bool isDead;
 	int64_t sequenceNumber;
 	int64_t machineId;
 	int64_t transactionSequenceNumber;
 	Hashset<IoTString *> *liveKeys;
 	Array<char> *convertDataToBytes();
-	void setKVsMap(Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *newKVs);
+	void setKVsMap(Hashset<KeyValue *, uintptr_t, 0> *newKVs);
 
 public:
 	Commit();
@@ -28,7 +28,7 @@ public:
 	Vector<CommitPart *> *getParts();
 	void addKV(KeyValue *kv);
 	void invalidateKey(IoTString *key);
-	Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *getKeyValueUpdateSet();
+	Hashset<KeyValue *, uintptr_t, 0> *getKeyValueUpdateSet();
 	int32_t getNumberOfParts();
 	int64_t getMachineId() { return machineId; }
 	bool isComplete() { return fldisComplete; }

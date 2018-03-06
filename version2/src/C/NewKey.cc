@@ -12,7 +12,7 @@ NewKey::~NewKey() {
 	delete key;
 }
 
-Entry *decode(Slot *slot, ByteBuffer *bb) {
+Entry *NewKey_decode(Slot *slot, ByteBuffer *bb) {
 	int keylength = bb->getInt();
 	Array<char> *key = new Array<char>(keylength);
 	bb->get(key);

@@ -239,7 +239,8 @@ private:
 public:
 	Table(IoTString *baseurl, IoTString *password, int64_t _localMachineId, int listeningPort);
 	Table(CloudComm *_cloud, int64_t _localMachineId);
-
+	~Table();
+	
 	/**
 	 * Initialize the table by inserting a table status as the first entry into the table status
 	 * also initialize the crypto stuff.

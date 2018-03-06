@@ -67,7 +67,8 @@ public:
 	 * Constructor for actual use. Takes in the url and password.
 	 */
 	CloudComm(Table *_table,  IoTString *_baseurl, IoTString *_password, int _listeningPort);
-
+	~CloudComm();
+	
 	/**
 	 * Inits all the security stuff
 	 */

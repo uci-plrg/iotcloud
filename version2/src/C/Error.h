@@ -20,9 +20,9 @@ public:
 #define ServerException_TypeSalt 3
 
 class ServerException {
-public:
-	ServerException(const char *msg, char _type) : type(_type) {}
-	char getType();
 	char type;
+ public:
+  ServerException(const char *msg, char _type) : type(_type) {}
+	char getType() {return type;}
 };
 #endif

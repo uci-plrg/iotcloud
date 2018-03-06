@@ -9,7 +9,7 @@ Commit::Commit() :
 	missingParts(NULL),
 	fldisComplete(false),
 	hasLastPart(false),
-	keyValueUpdateSet(new Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue>()),
+	keyValueUpdateSet(new Hashset<KeyValue *, uintptr_t, 0>()),
 	isDead(false),
 	sequenceNumber(-1),
 	machineId(-1),
@@ -23,7 +23,7 @@ Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transaction
 	missingParts(NULL),
 	fldisComplete(true),
 	hasLastPart(false),
-	keyValueUpdateSet(new Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue>()),
+	keyValueUpdateSet(new Hashset<KeyValue *, uintptr_t, 0>()),
 	isDead(false),
 	sequenceNumber(_sequenceNumber),
 	machineId(_machineId),
@@ -103,7 +103,7 @@ void Commit::invalidateKey(IoTString *key) {
 	}
 }
 
-Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *Commit::getKeyValueUpdateSet() {
+Hashset<KeyValue *, uintptr_t, 0> *Commit::getKeyValueUpdateSet() {
 	return keyValueUpdateSet;
 }
 
@@ -198,7 +198,7 @@ void Commit::decodeCommitData() {
 Array<char> *Commit::convertDataToBytes() {
 	// Calculate the size of the data
 	int sizeOfData = sizeof(int32_t);	// Number of Update KV's
-	SetIterator<KeyValue *, KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = keyValueUpdateSet->iterator();
+	SetIterator<KeyValue *, KeyValue *, uintptr_t, 0> *kvit = keyValueUpdateSet->iterator();
 	while (kvit->hasNext()) {
 		KeyValue *kv = kvit->next();
 		sizeOfData += kv->getSize();
@@ -223,11 +223,11 @@ Array<char> *Commit::convertDataToBytes() {
 	return bbEncode->array();
 }
 
-void Commit::setKVsMap(Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *newKVs) {
+void Commit::setKVsMap(Hashset<KeyValue *, uintptr_t, 0> *newKVs) {
 	keyValueUpdateSet->clear();
 	keyValueUpdateSet->addAll(newKVs);
 	liveKeys->clear();
-	SetIterator<KeyValue *, KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = newKVs->iterator();
+	SetIterator<KeyValue *, KeyValue *, uintptr_t, 0> *kvit = newKVs->iterator();
 	while (kvit->hasNext()) {
 		liveKeys->add(kvit->next()->getKey());
 	}
@@ -240,8 +240,8 @@ Commit *Commit_merge(Commit *newer, Commit *older, int64_t newSequenceNumber) {
 	} else if (newer == NULL) {
 		return older;
 	}
-	Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvSet = new Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue>();
-	SetIterator<KeyValue *, KeyValue *, uintptr_t, 0, hashKeyValue, equalsKeyValue> *kvit = older->getKeyValueUpdateSet()->iterator();
+	Hashset<KeyValue *, uintptr_t, 0> *kvSet = new Hashset<KeyValue *, uintptr_t, 0>();
+	SetIterator<KeyValue *, KeyValue *, uintptr_t, 0> *kvit = older->getKeyValueUpdateSet()->iterator();
 	while (kvit->hasNext()) {
 		KeyValue *kv = kvit->next();
 		kvSet->add(kv);
