@@ -1,5 +1,6 @@
 #include "SecureRandom.h"
 #include <stdlib.h>
+#include <bsd/stdlib.h>
 
 SecureRandom::SecureRandom() {
 }

@@ -115,7 +115,7 @@ void Commit::setDead() {
 	if (!isDead) {
 		isDead = true;
 		// Make all the parts of this transaction dead
-		for (int32_t partNumber = 0; partNumber < parts->size(); partNumber++) {
+		for (uint32_t partNumber = 0; partNumber < parts->size(); partNumber++) {
 			CommitPart *part = parts->get(partNumber);
 			if (parts != NULL)
 				part->setDead();
@@ -163,7 +163,7 @@ void Commit::createCommitParts() {
 void Commit::decodeCommitData() {
 	// Calculate the size of the data section
 	int dataSize = 0;
-	for (int i = 0; i < parts->size(); i++) {
+	for (uint i = 0; i < parts->size(); i++) {
 		CommitPart *tp = parts->get(i);
 		if (tp != NULL)
 			dataSize += tp->getDataSize();
@@ -173,7 +173,7 @@ void Commit::decodeCommitData() {
 	int currentPosition = 0;
 
 	// Stitch all the data sections together
-	for (int i = 0; i < parts->size(); i++) {
+	for (uint i = 0; i < parts->size(); i++) {
 		CommitPart *tp = parts->get(i);
 		if (tp != NULL) {
 			System_arraycopy(tp->getData(), 0, combinedData, currentPosition, tp->getDataSize());

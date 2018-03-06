@@ -19,7 +19,7 @@ private:
 	int64_t arbitratorId;
 	int64_t machineId;
 	Pair<int64_t, int64_t> transactionId;
-	int nextPartToSend;
+	uint32_t nextPartToSend;
 	bool flddidSendAPartToServer;
 	TransactionStatus *transactionStatus;
 	bool hadServerFailure;
