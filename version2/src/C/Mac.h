@@ -9,7 +9,7 @@ public:
 	void update(Array<char> *array, int32_t offset, int32_t len);
 	Array<char> *doFinal();
 	void init(AESKey *key);
- private:
+private:
 	sha2_context ctx;
 };
 #endif

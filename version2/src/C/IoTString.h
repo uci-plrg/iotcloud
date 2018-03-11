@@ -9,9 +9,9 @@
  * @version 1.0
  */
 
-inline int hashCharArray(Array<char> *array) {
+inline unsigned int hashCharArray(Array<char> *array) {
 	uint len = array->length();
-	int hash = 0;
+	unsigned int hash = 0;
 	for (uint i = 0; i < len; i++) {
 		hash = 31 * hash + array->get(i);
 	}
@@ -22,7 +22,7 @@ class IoTString {
 private:
 	Array<char> *array;
 	IoTString() {}
-	int hashvalue;
+	unsigned int hashvalue;
 	/**
 	 * Builds an IoTString object around the char array.  This
 	 * constructor makes a copy, so the caller is free to modify the char array.
@@ -37,7 +37,7 @@ public:
 	IoTString(const char *_array) {
 		int32_t len = strlen(_array);
 		array = new Array<char>(len);
-		strcpy(array->internalArray(), _array);
+		memcpy(array->internalArray(), _array, len);
 		hashvalue = hashCharArray(array);
 	}
 
@@ -51,7 +51,7 @@ public:
 	}
 
 	char get(uint i) {return array->get(i);}
-	
+
 	/**
 	 * Internal method to grab a reference to our char array.  Caller
 	 * must not modify it.
@@ -79,7 +79,7 @@ public:
 		return result == 0;
 	}
 
-	int hashValue() { return hashvalue;}
+	unsigned int hashValue() { return hashvalue;}
 	int length() { return array->length(); }
 	friend IoTString *IoTString_shallow(Array<char> *_array);
 };
@@ -90,7 +90,7 @@ inline IoTString *IoTString_shallow(Array<char> *_array) {
 	return str;
 }
 
-inline int hashString(IoTString *a) {
+inline unsigned int hashString(IoTString *a) {
 	return a->hashValue();
 }
 

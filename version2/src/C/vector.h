@@ -73,7 +73,7 @@ public:
 
 	void removeAll(Vector<type> *v) {
 		uint vsize = v->size();
-		for(uint i = 0; i < vsize; i++)
+		for (uint i = 0; i < vsize; i++)
 			remove(v->get(i));
 	}
 

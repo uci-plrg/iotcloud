@@ -36,7 +36,7 @@ void SlotBuffer::resize(int newsize) {
 	int index = tail;
 	for (int i = 0; i < currsize; i++) {
 		newarray->set(i, array->get(index));
-		if (((uint32_t)++index) == array->length())
+		if (((uint32_t)++ index) == array->length())
 			index = 0;
 	}
 	array = newarray;

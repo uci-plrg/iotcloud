@@ -28,7 +28,7 @@ all: directories ${OBJ_DIR}/$(LIB_SO) test
 directories: ${OBJ_DIR}
 
 test: bin/lib_iotcloud.so
-	g++ Test.C -L./bin/ -l_iotcloud -lpthread -lbsd -o bin/Test
+	g++ -g -O0 Test.C -L./bin/ -l_iotcloud -lpthread -lbsd -o bin/Test
 
 ${OBJ_DIR}:
 	${MKDIR_P} ${OBJ_DIR}

@@ -21,8 +21,8 @@ public:
 
 class ServerException {
 	char type;
- public:
-  ServerException(const char *msg, char _type) : type(_type) {}
+public:
+	ServerException(const char *msg, char _type) : type(_type) {}
 	char getType() {return type;}
 };
 #endif

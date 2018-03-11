@@ -27,14 +27,14 @@ void ArbitrationRound::generateParts() {
 		return;
 	}
 	parts = new Vector<Entry *>();
-	SetIterator<Abort *, Abort *> * abit = abortsBefore->iterator();
-	while(abit->hasNext())
+	SetIterator<Abort *, Abort *> *abit = abortsBefore->iterator();
+	while (abit->hasNext())
 		parts->add((Entry *)abit->next());
 	delete abit;
 	if (commit != NULL) {
-		Vector<CommitPart *> * cParts = commit->getParts();
+		Vector<CommitPart *> *cParts = commit->getParts();
 		uint cPartsSize = cParts->size();
-		for(uint i=0; i < cPartsSize; i++) {
+		for (uint i = 0; i < cPartsSize; i++) {
 			parts->add((Entry *)cParts->get(i));
 		}
 	}
