@@ -261,6 +261,7 @@ public:
 			tail = search;
 		else
 			list->prev = search;
+		list = search;
 		Size++;
 		return (_Val) 0;
 	}
