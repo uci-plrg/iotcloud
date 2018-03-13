@@ -267,7 +267,7 @@ public:
 	bool update();
 	bool createNewKey(IoTString *keyName, int64_t machineId);
 	void startTransaction();
-	void addKV(IoTString *key, IoTString *value);
+	void put(IoTString *key, IoTString *value);
 	TransactionStatus *commitTransaction();
 
 	/**

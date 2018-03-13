@@ -93,7 +93,8 @@ Slot *Slot_decode(Table *table, Array<char> *array, Mac *mac) {
 	for (int i = 0; i < numentries; i++) {
 		slot->addShallowEntry(Entry_decode(slot, bb));
 	}
-
+	bb->releaseArray();
+	delete bb;
 	return slot;
 }
 
@@ -120,6 +121,8 @@ Array<char> *Slot::encode(Mac *mac) {
 	hmac = realmac;
 	bb->position(0);
 	bb->put(realmac);
+	bb->releaseArray();
+	delete bb;
 	return array;
 }
 
