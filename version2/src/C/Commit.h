@@ -17,7 +17,7 @@ private:
 	int64_t transactionSequenceNumber;
 	Hashset<IoTString *> *liveKeys;
 	Array<char> *convertDataToBytes();
-	void setKVsMap(Hashset<KeyValue *, uintptr_t, 0> *newKVs);
+	void setKVsMap(Hashset<KeyValue *, uintptr_t, 0, hashKeyValue, KeyValueEquals> *newKVs);
 
 public:
 	Commit();

@@ -1982,7 +1982,7 @@ final public class Table {
 				pendingSendArbitrationRounds.clear();
 			} else {
 				for (int i = 0; i < numberToDelete; i++) {
-					pendingSendArbitrationRounds.removeIndex(pendingSendArbitrationRounds.size() - 1);
+					pendingSendArbitrationRounds.remove(pendingSendArbitrationRounds.size() - 1);
 				}
 			}
 
