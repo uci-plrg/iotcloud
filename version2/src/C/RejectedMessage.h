@@ -32,9 +32,11 @@ public:
 		machineid(_machineid),
 		oldseqnum(_oldseqnum),
 		newseqnum(_newseqnum),
-		equalto(_equalto) {
+		equalto(_equalto),
+		watchset(NULL) {
 	}
-
+	~RejectedMessage();
+	
 	int64_t getOldSeqNum() { return oldseqnum; }
 	int64_t getNewSeqNum() { return newseqnum; }
 	bool getEqual() { return equalto; }

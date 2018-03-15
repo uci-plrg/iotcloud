@@ -20,6 +20,8 @@ ArbitrationRound::ArbitrationRound(Commit *_commit, Hashset<Abort *> *_abortsBef
 ArbitrationRound::~ArbitrationRound() {
 	delete abortsBefore;
 	delete parts;
+	if (commit != NULL)
+		delete commit;
 }
 
 void ArbitrationRound::generateParts() {

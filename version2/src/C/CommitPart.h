@@ -27,7 +27,7 @@ public:
 	int getPartNumber();
 	int getDataSize();
 	Array<char> *getData();
-	Pair<int64_t, int32_t> getPartId();
+	Pair<int64_t, int32_t> * getPartId();
 	Pair<int64_t, int64_t> getCommitId();
 	bool isLastPart();
 	int64_t getMachineId();

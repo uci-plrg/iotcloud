@@ -28,6 +28,7 @@ private:
 
 public:
 	Transaction();
+	~Transaction();
 	void addPartEncode(TransactionPart *newPart);
 	void addPartDecode(TransactionPart *newPart);
 	void addUpdateKV(KeyValue *kv);

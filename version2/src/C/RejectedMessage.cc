@@ -18,6 +18,11 @@ Entry *RejectedMessage_decode(Slot *slot, ByteBuffer *bb) {
 	return new RejectedMessage(slot,sequencenum, machineid, oldseqnum, newseqnum, equalto == 1);
 }
 
+RejectedMessage::~RejectedMessage() {
+	if (watchset != NULL)
+		delete watchset;
+}
+
 void RejectedMessage::removeWatcher(int64_t machineid) {
 	if (watchset->remove(machineid))
 		if (watchset->isEmpty())

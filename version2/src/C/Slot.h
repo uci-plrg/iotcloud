@@ -36,7 +36,8 @@ public:
 	Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_prevhmac, Array<char> *_hmac, int64_t _localSequenceNumber);
 	Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_prevhmac, int64_t _localSequenceNumber);
 	Slot(Table *_table, int64_t _seqnum, int64_t _machineid, int64_t _localSequenceNumber);
-
+	~Slot();
+	
 	Array<char> *getHMAC() { return hmac; }
 	Array<char> *getPrevHMAC() { return prevhmac; }
 	Entry *addEntry(Entry *e);

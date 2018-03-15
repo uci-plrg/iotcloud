@@ -22,6 +22,7 @@ private:
 public:
 	Commit();
 	Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transactionSequenceNumber);
+	~Commit();
 	void addPartDecode(CommitPart *newPart);
 	int64_t getSequenceNumber();
 	int64_t getTransactionSequenceNumber();

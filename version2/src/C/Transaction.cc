@@ -26,6 +26,12 @@ Transaction::Transaction() :
 	hadServerFailure(false) {
 }
 
+Transaction::~Transaction() {
+	delete parts;
+	delete keyValueGuardSet;
+	delete keyValueUpdateSet;
+}
+
 void Transaction::addPartEncode(TransactionPart *newPart) {
 	TransactionPart *old = parts->setExpand(newPart->getPartNumber(), newPart);
 	if (old == NULL)

@@ -31,6 +31,14 @@ Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transaction
 	liveKeys(new Hashset<IoTString *>) {
 }
 
+Commit::~Commit() {
+	delete parts;
+	delete keyValueUpdateSet;
+	delete liveKeys;
+	if (missingParts != NULL)
+		delete missingParts;
+}
+
 void Commit::addPartDecode(CommitPart *newPart) {
 	if (isDead) {
 		// If dead then just kill this part and move on

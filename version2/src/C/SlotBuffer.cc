@@ -14,6 +14,13 @@ SlotBuffer::SlotBuffer() :
 }
 
 SlotBuffer::~SlotBuffer() {
+	uint index = tail;
+	while (index != head) {
+		delete array->get(index);
+		index++;
+		if (index == array->length())
+			index = 0;
+	}
 	delete array;
 }
 
@@ -51,6 +58,7 @@ void SlotBuffer::incrementHead() {
 }
 
 void SlotBuffer::incrementTail() {
+	delete array->get(tail);
 	tail++;
 	if (((uint32_t)tail) >= array->length())
 		tail = 0;
@@ -60,6 +68,13 @@ void SlotBuffer::putSlot(Slot *s) {
 	int64_t checkNum = (getNewestSeqNum() + 1);
 
 	if (checkNum != s->getSequenceNumber()) {
+		uint index = tail;
+		while (index != head) {
+			delete array->get(index);
+			index++;
+			if (index == array->length())
+				index = 0;
+		}
 		oldestseqn = s->getSequenceNumber();
 		tail = 0;
 		head = 1;

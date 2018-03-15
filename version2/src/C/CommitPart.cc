@@ -36,8 +36,8 @@ Array<char> *CommitPart::getData() {
 	return data;
 }
 
-Pair<int64_t, int32_t> CommitPart::getPartId() {
-	return partId;
+Pair<int64_t, int32_t> * CommitPart::getPartId() {
+	return & partId;
 }
 
 Pair<int64_t, int64_t> CommitPart::getCommitId() {
