@@ -14,7 +14,7 @@ Commit::Commit() :
 	sequenceNumber(-1),
 	machineId(-1),
 	transactionSequenceNumber(-1),
-	liveKeys(new Hashset<IoTString *>) {
+	liveKeys(new Hashset<IoTString *>()) {
 }
 
 Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transactionSequenceNumber) :
@@ -28,7 +28,7 @@ Commit::Commit(int64_t _sequenceNumber, int64_t _machineId, int64_t _transaction
 	sequenceNumber(_sequenceNumber),
 	machineId(_machineId),
 	transactionSequenceNumber(_transactionSequenceNumber),
-	liveKeys(new Hashset<IoTString *>) {
+	liveKeys(new Hashset<IoTString *>()) {
 }
 
 Commit::~Commit() {

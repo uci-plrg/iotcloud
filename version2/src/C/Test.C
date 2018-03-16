@@ -177,6 +177,7 @@ int main(int numargs, char ** args) {
 			foundError = true;
 			printf("Status error\n");
 		}
+		delete status;
 	}
 	
 	if (foundError) {

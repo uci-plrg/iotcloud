@@ -17,8 +17,8 @@ Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_pre
 	seqnumlive(true),
 	freespace(SLOT_SIZE - getBaseSize()),
 	table(_table),
-	localSequenceNumber(_localSequenceNumber),
-	fakeLastMessage(NULL) {
+	fakeLastMessage(NULL),
+	localSequenceNumber(_localSequenceNumber) {
 }
 
 Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_prevhmac, int64_t _localSequenceNumber) :
@@ -31,8 +31,8 @@ Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, Array<char> *_pre
 	seqnumlive(true),
 	freespace(SLOT_SIZE - getBaseSize()),
 	table(_table),
-	localSequenceNumber(_localSequenceNumber),
-	fakeLastMessage(NULL) {
+	fakeLastMessage(NULL),
+	localSequenceNumber(_localSequenceNumber) {
 }
 
 Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, int64_t _localSequenceNumber) :
@@ -45,8 +45,8 @@ Slot::Slot(Table *_table, int64_t _seqnum, int64_t _machineid, int64_t _localSeq
 	seqnumlive(true),
 	freespace(SLOT_SIZE - getBaseSize()),
 	table(_table),
-	localSequenceNumber(_localSequenceNumber),
-	fakeLastMessage(NULL) {
+	fakeLastMessage(NULL),
+	localSequenceNumber(_localSequenceNumber) {
 }
 
 Slot::~Slot() {
