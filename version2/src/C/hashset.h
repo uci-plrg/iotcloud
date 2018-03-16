@@ -47,7 +47,11 @@ public:
 		return curr != NULL;
 	}
 
-	_Key next() {
+  _Val currVal() {
+	  return last->val;
+  }
+
+  _Key next() {
 		_Key k = curr->key;
 		last = curr;
 		curr = curr->next;

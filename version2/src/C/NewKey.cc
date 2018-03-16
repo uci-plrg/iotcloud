@@ -23,7 +23,7 @@ Entry *NewKey_decode(Slot *slot, ByteBuffer *bb) {
 	return newkey;
 }
 
-Entry *NewKey::getCopy(Slot *s) { return new NewKey(s, new IoTString(key), machineid); }
+Entry *NewKey::getCopy(Slot *s) { return new NewKey(s, key, machineid); }
 
 void NewKey::encode(ByteBuffer *bb) {
 	bb->put(TypeNewKey);

@@ -28,7 +28,7 @@ void ArbitrationRound::generateParts() {
 	if (didGenerateParts) {
 		return;
 	}
-	parts = new Vector<Entry *>();
+	parts->clear();
 	SetIterator<Abort *, Abort *> *abit = abortsBefore->iterator();
 	while (abit->hasNext())
 		parts->add((Entry *)abit->next());

@@ -29,7 +29,7 @@ protected:
 
 public:
 	Entry(Slot *_parentslot) : islive(true), parentslot(_parentslot) {}
-
+	virtual ~Entry() {}
 	/**
 	 * Returns true if the Entry object is still live.
 	 */

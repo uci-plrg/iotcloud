@@ -137,7 +137,8 @@ Transaction *PendingTransaction::createTransaction() {
 		transactionPartCount++;
 		remaining -= copySize;
 	}
-
+	delete charData;
+	
 	// Add the Guard Conditions
 	SetIterator<KeyValue *, KeyValue *> *kvit = keyValueGuardSet->iterator();
 	while (kvit->hasNext()) {
@@ -185,5 +186,8 @@ Array<char> *PendingTransaction::convertDataToBytes() {
 	}
 	delete kvit;
 
-	return bbEncode->array();
+	Array<char> *array = bbEncode->array();
+	bbEncode->releaseArray();
+	delete bbEncode;
+	return array;
 }

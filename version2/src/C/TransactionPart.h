@@ -33,11 +33,11 @@ public:
 		partId(Pair<int64_t, int32_t>(clientLocalSequenceNumber, partNumber)),
 		data(_data) {
 	}
-
+	~TransactionPart();
 	int getSize();
 	Pair<int64_t, int64_t> getTransactionId();
 	int64_t getArbitratorId();
-	Pair<int64_t, int32_t> getPartId();
+	Pair<int64_t, int32_t> * getPartId();
 	int getPartNumber();
 	int getDataSize();
 	Array<char> *getData();
