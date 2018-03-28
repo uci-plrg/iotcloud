@@ -30,16 +30,17 @@ public:
 		fldsize--;
 	}
 
-	void remove(type t) {
+	bool remove(type t) {
 		for (uint i = 0; i < fldsize; i++) {
 			if (array[i] == t) {
 				for (i++; i < fldsize; i++) {
 					array[i - 1] = array[i];
 				}
 				fldsize--;
-				break;
+				return true;
 			}
 		}
+		return false;
 	}
 
 	void removeIndex(uint i) {

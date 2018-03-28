@@ -54,7 +54,7 @@ Slot::~Slot() {
 		delete hmac;
 	delete prevhmac;
 	for(uint i=0; i< entries->size(); i++)
-		delete entries->get(i);
+		entries->get(i)->releaseRef();
 	delete entries;
 	if (fakeLastMessage)
 		delete fakeLastMessage;

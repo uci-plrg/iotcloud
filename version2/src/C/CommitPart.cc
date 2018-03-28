@@ -8,6 +8,7 @@ CommitPart::CommitPart(Slot *s, int64_t _machineId, int64_t _sequenceNumber, int
 	transactionSequenceNumber(_transactionSequenceNumber),
 	partNumber(_partNumber),
 	fldisLastPart(_isLastPart),
+	refCount(1),
 	data(_data),
 	partId(Pair<int64_t, int32_t>(sequenceNumber, partNumber)),
 	commitId(Pair<int64_t, int64_t>(machineId, sequenceNumber)) {

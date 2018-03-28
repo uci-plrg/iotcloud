@@ -15,6 +15,7 @@ private:
 	int64_t transactionSequenceNumber;
 	int32_t partNumber;	// Parts position in the
 	bool fldisLastPart;
+	int32_t refCount;
 	Array<char> *data;
 
 	Pair<int64_t, int32_t> partId;
@@ -36,6 +37,8 @@ public:
 	void encode(ByteBuffer *bb);
 	char getType();
 	Entry *getCopy(Slot *s);
+	void releaseRef() {if ((--refCount)==0) delete this;}	
+	void acquireRef() {refCount++;}
 };
 
 Entry *CommitPart_decode(Slot *s, ByteBuffer *bb);

@@ -54,7 +54,6 @@ public:
 	bool isComplete();
 	Pair<int64_t, int64_t> *getId();
 	void setDead();
-	TransactionPart *getPart(int32_t index);
 	bool evaluateGuard(Hashtable<IoTString *, KeyValue *, uintptr_t, 0, hashString, StringEquals> *committedKeyValueTable, Hashtable<IoTString *, KeyValue *, uintptr_t, 0, hashString, StringEquals> *speculatedKeyValueTable, Hashtable<IoTString *, KeyValue *, uintptr_t, 0, hashString, StringEquals> *pendingTransactionSpeculatedKeyValueTable);
 };
 #endif

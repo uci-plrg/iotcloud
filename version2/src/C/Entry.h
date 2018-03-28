@@ -51,7 +51,8 @@ public:
 	 * array.
 	 */
 	virtual int getSize() = 0;
-
+	virtual void releaseRef() {delete this;}
+	virtual void acquireRef() {}
 
 	/**
 	 * Returns a copy of the Entry that can be added to a different slot.

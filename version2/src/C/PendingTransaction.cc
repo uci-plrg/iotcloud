@@ -131,7 +131,8 @@ Transaction *PendingTransaction::createTransaction() {
 
 		TransactionPart *part = new TransactionPart(NULL, machineId, arbitrator, clientLocalSequenceNumber, transactionPartCount, partData, isLastPart);
 		newTransaction->addPartEncode(part);
-
+		part->releaseRef();
+		
 		// Update position, count and remaining
 		currentPosition += copySize;
 		transactionPartCount++;
