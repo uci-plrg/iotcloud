@@ -70,7 +70,7 @@ public:
 	 * @param factor Sets the percentage full before the hashtable is
 	 * resized. Default ratio 0.5.
 	 */
-	Hashtable(unsigned int initialcapacity = 1024, double factor = 0.5) {
+	Hashtable(unsigned int initialcapacity = 32, double factor = 0.5) {
 		// Allocate space for the hash table
 		table = (struct Hashlistnode<_Key, _Val> *)ourcalloc(initialcapacity, sizeof(struct Hashlistnode<_Key, _Val>));
 		zero = NULL;
