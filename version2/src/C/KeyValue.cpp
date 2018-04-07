@@ -8,8 +8,8 @@
  */
 
 KeyValue::~KeyValue() {
-	delete key;
-	delete value;
+	key->releaseRef();
+	value->releaseRef();
 }
 
 KeyValue *KeyValue_decode(ByteBuffer *bb) {
@@ -47,5 +47,5 @@ int KeyValue::getSize() {
 }
 
 KeyValue *KeyValue::getCopy() {
-	return new KeyValue(new IoTString(key), new IoTString(value));
+	return new KeyValue(key->acquireRef(), value->acquireRef());
 }

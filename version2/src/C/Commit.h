@@ -7,7 +7,6 @@ class Commit {
 private:
 	Vector<CommitPart *> *parts;
 	uint32_t partCount;
-	Hashset<int32_t> *missingParts;
 	bool fldisComplete;
 	bool hasLastPart;
 	Hashset<KeyValue *, uintptr_t, 0> *keyValueUpdateSet;

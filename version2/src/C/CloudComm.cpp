@@ -46,10 +46,10 @@ void *threadWrapper(void *cloud) {
  * Constructor for actual use. Takes in the url and password.
  */
 CloudComm::CloudComm(Table *_table,  IoTString *_baseurl, IoTString *_password, int _listeningPort) :
-	baseurl(new IoTString(_baseurl)),
+	baseurl(_baseurl->acquireRef()),
 	key(NULL),
 	mac(NULL),
-	password(new IoTString(_password)),
+	password(_password->acquireRef()),
 	random(new SecureRandom()),
 	salt(NULL),
 	table(_table),
@@ -69,11 +69,11 @@ CloudComm::~CloudComm() {
 	if (salt)
 		delete salt;
 	if (password)
-		delete password;
+		password->releaseRef();
 	if (random)
 		delete random;
 	if (baseurl)
-		delete baseurl;
+		baseurl->releaseRef();
 	if (mac)
 		delete mac;
 	if (key)
@@ -118,7 +118,7 @@ void CloudComm::initCrypt() {
 	}
 	try {
 		key = initKey();
-		delete password;
+		password->releaseRef();
 		password = NULL;// drop password
 		mac = new Mac();
 		mac->init(key);
