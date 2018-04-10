@@ -1,1 +1,1 @@
-java -cp .:/Users/Ali/Desktop/iotcloud/version2/src/java/iotcloud/bin Controller
+java -cp .:../iotcloud/bin Controller
