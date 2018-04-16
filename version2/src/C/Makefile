@@ -29,6 +29,10 @@ directories: ${OBJ_DIR}
 
 test: bin/lib_iotcloud.so
 	g++ -g -O3 Test.C -L./bin/ -l_iotcloud -lpthread -lbsd -o bin/Test
+	g++ -g -O3 Init.C -L./bin/ -l_iotcloud -lpthread -lbsd -o bin/init
+	g++ -g -O3 Update.C -L./bin/ -l_iotcloud -lpthread -lbsd -o bin/update
+	g++ -g -O3 Read.C -L./bin/ -l_iotcloud -lpthread -lbsd -o bin/read
+	sudo cp ./bin/*.so /usr/lib/
 
 ${OBJ_DIR}:
 	${MKDIR_P} ${OBJ_DIR}
