@@ -299,6 +299,11 @@ final public class Table {
 	public synchronized void close() {
 		cloud.close();
 	}
+	
+	// Return all keys in the table
+	public synchronized Set<IoTString> getKeys() {
+		return committedKeyValueTable.keySet();
+	}
 
 	public synchronized IoTString getCommitted(IoTString key)  {
 		KeyValue kv = committedKeyValueTable.get(key);
