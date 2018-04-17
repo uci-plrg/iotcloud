@@ -14,7 +14,7 @@ class Read {
 		for(IoTString key : keySet) {
 			System.out.print("Key: " + key.toString() + " -> ");
 	        IoTString val = t1.getCommitted(key);
-			System.out.println("Value: " + val.toString());	        
+			System.out.println("Value: " + val.toString());
 		}
     }
 }
