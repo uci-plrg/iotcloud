@@ -30,3 +30,12 @@ SetEnv IOTCLOUD_ROOT /iotcloud/
 8) Compile cloud server by typing make
 
 9) Copy it to the cgi-bin directory.
+
+10) Make sure that the 'rewrite' module is loaded. Run on the command prompt:
+sudo a2enmod rewrite
+
+11) Make sure that the 'cgid' module is loaded. Run on the command prompt:
+sudo a2enmod cgid
+
+12) Restart the apache server. Run on the command prompt:
+sudo service apache2 restart
